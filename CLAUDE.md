@@ -105,7 +105,15 @@ files have no `images` key and still restore fine.
 
 **Cloud sync** — the store list lives in `SYNC_STORES`; Firestore path is `users/{uid}/data/{storeName}`. `lsSet` stamps each store's last-edit time into `ht_syncmeta_v1`, so uploads only carry stores that actually changed and `loadFromCloud()` keeps whichever side is newer per store (it does not blanket-overwrite). API key (`K.ak`) is intentionally excluded from sync.
 
-**Habit shape** — `{id, name, createdAt, checked, paid, category, timeSlot, freq, min}`. `checked[date]` is `true` (완료) or `'min'` (최소 버전만). Both count as done everywhere, so never compare with `=== true`; use truthiness. `min` is the optional "바쁜 날엔 이거라도" text.
+**Habit shape** — `{id, name, createdAt, checked, paid, category, timeSlot, freq, min}`. `category` is the
+name of a 분야 (or `''` for 분야 없음). 분야 is one list shared by habits and the weekly plan
+(`loadWeekPlan().cats`, `{id, name, color}`); the old fixed six (건강·학습·마음·생활·관계·재정) are now just
+the default 분야 a new user starts with. `seedFieldsQuiet()` fills them in (and any name a habit uses)
+with a raw `localStorage.setItem` on purpose — going through `lsSet` would stamp the week plan as freshly
+edited and let an empty new device overwrite the cloud copy. `fieldNames()` is the list; `ensureField(name)`
+creates one when the user picks "＋ 새 분야". Deleting a 분야 (`delWeekCat`) leaves its habits in place with
+`category: ''`. The app sends `fields` to `/api/day-agent` and `/api/goal-to-habits`, and the server
+(`fieldList` / `pickField` in `server/routes/ai.js`) only accepts those names. Test: `test/fieldcheck.mjs`. `checked[date]` is `true` (완료) or `'min'` (최소 버전만). Both count as done everywhere, so never compare with `=== true`; use truthiness. `min` is the optional "바쁜 날엔 이거라도" text.
 
 `at[date]` is the time of day the habit was checked, `'HH:MM'` in local time. `stampCheck(h, date)`
 writes it only when `date` is today (a past date checked later has no real time), keeps the first

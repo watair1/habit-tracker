@@ -10,6 +10,15 @@ const router = express.Router();
 // 앱과 맞춰야 하는 enum
 const CATEGORIES = ['건강', '학습', '마음', '생활', '관계', '재정'];
 const TIMESLOTS = ['아침', '오전', '점심', '오후', '저녁', '자유'];
+
+// 습관 분야는 사용자가 직접 만들어요. 앱이 보낸 분야 목록(fields)을 쓰고,
+// 없거나 이상하면 기본 6개를 씁니다. 목록에 없는 분야를 AI 가 지어내면 '분야 없음'('').
+function fieldList(fields) {
+  if (!Array.isArray(fields)) return CATEGORIES;
+  const out = [...new Set(fields.map(f => String(f || '').trim().slice(0, 20)).filter(Boolean))].slice(0, 30);
+  return out.length ? out : CATEGORIES;
+}
+const pickField = (list, v) => (list.includes(v) ? v : '');
 const MOODS = ['worst', 'bad', 'neutral', 'good', 'best'];
 const GOAL_TYPES = ['long', 'mid', 'short'];
 const TODO_STATUS = ['o', 'partial', 'x', 'none'];
@@ -85,18 +94,19 @@ router.post('/refine-habit', async (req, res) => {
 // ── 4. 목표 → 실천 습관 3~5개 분해 ────────────────────────
 router.post('/goal-to-habits', async (req, res) => {
   const { goal } = req.body || {};
+  const FIELDS = fieldList((req.body || {}).fields);
   if (!need(res, goal && goal.trim(), '목표를 적어주세요.')) return;
   try {
     const sys = `너는 목표를 실천 습관으로 쪼개는 코치다. 목표 달성에 필요한 습관 3~5개를 제안해라.
 반드시 JSON 배열만 출력: [{"habit":"습관 문장","category":"카테고리","timeSlot":"시간대"}]
-category는 정확히 이 중 하나: ${CATEGORIES.join(', ')}
+category는 정확히 이 중 하나: ${FIELDS.join(', ')}
 timeSlot은 정확히 이 중 하나: ${TIMESLOTS.join(', ')}`;
     let out = await callAI(sys, `목표: ${goal}`, { json: true });
     if (!Array.isArray(out)) out = out.habits || [];
     // enum 보정
     out = out.slice(0, 5).map(h => ({
       habit: String(h.habit || '').slice(0, 40),
-      category: CATEGORIES.includes(h.category) ? h.category : '생활',
+      category: pickField(FIELDS, h.category),
       timeSlot: TIMESLOTS.includes(h.timeSlot) ? h.timeSlot : '자유',
     })).filter(h => h.habit);
     res.json(out);
@@ -304,6 +314,7 @@ export function sanitizeBet(bet, names) {
 router.post('/day-agent', async (req, res) => {
   const { message, date, events, todos, habits, goals, finalGoal, mood, sleep, dayMemo, history, highlight, mode, effort } = req.body || {};
   if (!need(res, message && message.trim(), '무엇을 도와드릴까요? 메시지를 입력해주세요.')) return;
+  const FIELDS = fieldList((req.body || {}).fields);
   try {
     // AI가 없는 항목을 지어내지 못하게, 실제로 보낸 id만 허용
     const evIds = new Set((events || []).map(e => e.id).filter(Boolean));
@@ -362,11 +373,11 @@ router.post('/day-agent', async (req, res) => {
 - {"type":"delete_todo","id":"기존 할일 id"}
 
 [습관]
-- {"type":"add_habit","name":"습관 이름","category":"${CATEGORIES.join('|')}","timeSlot":"${TIMESLOTS.join('|')}"}
+- {"type":"add_habit","name":"습관 이름","category":"${FIELDS.join('|')}","timeSlot":"${TIMESLOTS.join('|')}"}
 - {"type":"check_habit","id":"기존 습관 id"}    // 오늘 완료로 체크 (XP 획득)
 - {"type":"uncheck_habit","id":"기존 습관 id"}  // 체크 해제
 - {"type":"delete_habit","id":"기존 습관 id"}   // 습관 자체를 삭제 (기록도 사라짐)
-- {"type":"edit_habit","id":"기존 습관 id","name":"새 이름"(선택),"category":"${CATEGORIES.join('|')}"(선택),"timeSlot":"${TIMESLOTS.join('|')}"(선택)}
+- {"type":"edit_habit","id":"기존 습관 id","name":"새 이름"(선택),"category":"${FIELDS.join('|')}"(선택),"timeSlot":"${TIMESLOTS.join('|')}"(선택)}
   ※ 이미 있는 습관의 이름·분류를 고칠 때 쓴다. 그동안의 기록은 그대로 남는다.
      이름만 다른 비슷한 습관을 새로 만들지 말고 이걸 써라.
      새로 만들면 연속 기록이 둘로 쪼개진다 ("달리기" 47일 옆에 "아침 달리기" 0일).
@@ -476,7 +487,7 @@ export function sanitizeAgentActions(rawActions, ids) {
           if (!name) return null;
           return {
             type: 'add_habit', name,
-            category: CATEGORIES.includes(a.category) ? a.category : '생활',
+            category: pickField(FIELDS, a.category),
             timeSlot: TIMESLOTS.includes(a.timeSlot) ? a.timeSlot : '자유',
           };
         }
@@ -493,7 +504,7 @@ export function sanitizeAgentActions(rawActions, ids) {
           const out = { type: 'edit_habit', id: a.id };
           const name = String(a.name || '').trim().slice(0, 30);
           if (name) out.name = name;
-          if (CATEGORIES.includes(a.category)) out.category = a.category;
+          if (FIELDS.includes(a.category)) out.category = a.category;
           if (TIMESLOTS.includes(a.timeSlot)) out.timeSlot = a.timeSlot;
           // 바꿀 게 하나도 없으면 의미 없는 액션이라 버린다
           return (out.name || out.category || out.timeSlot) ? out : null;
