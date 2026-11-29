@@ -12,6 +12,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 작업 하나가 끝날 때마다 문서 쓰기: 바뀐 동작은 이 CLAUDE.md, 결정 · 논의는 `docs/design-discussion.md`,
   할 일 순서는 `docs/ROADMAP.md`. 코드랑 같은 커밋에 넣기
 
+- 나는 폰에서 문서 파일을 열어 볼 수 없음. 문서에 적은 내용 중 내가 알아야 하거나 해야 할 것은
+  "문서 봐"라고 하지 말고 채팅에 직접 보여주기
+
 ## ❌ 하지 마
 
 - 큰 리팩토링 한번에
