@@ -412,6 +412,14 @@
     .fg { margin-bottom: 13px; }
     .fg label { font-size: .75rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; display: block; text-transform: uppercase; letter-spacing: .5px; }
     .fg-hint { font-size: .72rem; line-height: 1.55; color: var(--muted); margin-top: 6px; }
+    .fld-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+    .fld-row:last-child { border-bottom: none; }
+    .fld-dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.15); cursor: pointer; flex: none; padding: 0; }
+    .fld-name { flex: 1; min-width: 0; background: transparent; border: 1px solid transparent; border-radius: 8px; color: var(--text); font: inherit; font-size: .88rem; font-weight: 600; padding: 5px 7px; }
+    .fld-name:focus { border-color: var(--primary); outline: none; background: #1c1c1c; }
+    .fld-meta { font-size: .7rem; color: var(--muted); white-space: nowrap; text-align: right; }
+    .fld-del { background: none; border: 1px solid transparent; color: var(--muted); border-radius: 8px; font-size: .72rem; padding: 5px 8px; cursor: pointer; white-space: nowrap; }
+    .fld-del.arm { border-color: #ef4444; color: #ef4444; }
     .fg input, .fg select, .fg textarea { width: 100%; padding: 10px 13px; border: 1px solid var(--border); border-radius: 10px; font-size: .88rem; outline: none; font-family: inherit; background: #1c1c1c; color: var(--text); }
     .fg input:focus, .fg select:focus, .fg textarea:focus { border-color: var(--primary); }
     .fg select option { background: #1c1c1c; }
@@ -1169,6 +1177,18 @@
     <button class="btn btn-sm" onclick="openGoalModal()">+ 목표</button>
   </div>
   <div id="goals-list"></div>
+
+  <!-- 분야 관리: 습관 분야 = 주간 계획 분야 (한 목록) -->
+  <div class="card" id="fields-card">
+    <div class="card-title">분야</div>
+    <div class="section-sub" style="margin-bottom:10px;">습관 · 주간 계획이 같이 쓰는 목록 · 이름 눌러 수정 · 점 눌러 색 변경</div>
+    <div id="fields-list"></div>
+    <div class="add-bar" style="margin-top:10px;">
+      <input id="field-new" placeholder="새 분야 (예: 영어, 근력)" maxlength="20" onkeydown="if(event.key==='Enter'&&!event.isComposing)addFieldFromCard()"/>
+      <button class="btn btn-sm" onclick="addFieldFromCard()">추가</button>
+    </div>
+  </div>
+
   <div class="card" style="background:rgba(179,240,0,0.04);border-color:rgba(179,240,0,0.15);">
     <div class="card-title" style="color:#b3f000;">성장 예측</div>
     <div id="pred-content"></div>
@@ -2384,6 +2404,72 @@ function readFieldPick() {
   if (!n) { showToast('새 분야 이름을 적어주세요'); $('m-cat-new').focus(); return null; }
   return ensureField(n);
 }
+
+// ── 분야 관리 칸 (목표 탭) ─────────────────────────────
+// 이름 바꾸기 · 색 바꾸기 · 추가 · 지우기. 습관은 분야를 이름으로 갖고 있어서,
+// 이름을 바꾸면 그 분야 습관들의 이름표도 같이 바꿔요.
+let _fieldDelArm = null;
+function renderFields() {
+  const el = $('fields-list'); if (!el) return;
+  const names = fieldNames();               // 기본 분야 채우기도 여기서
+  const cats = allCats(), habits = loadHabits();
+  const wk = (loadWeekPlan().weeks || {})[weekStartOf(todayStr())] || {};
+  if (!cats.length) { el.innerHTML = `<div class="fg-hint" style="text-align:center;padding:10px 0;">분야 없음 · 아래에서 추가</div>`; return; }
+  el.innerHTML = cats.map(c => {
+    const n = habits.filter(h => h.category === c.name).length;
+    const t = wk[c.id];
+    const tgt = t && t.targetNum > 0 ? ` · 이번 주 ${t.doneNum || 0}/${t.targetNum}${t.unit ? ' ' + esc(t.unit) : ''}` : '';
+    const armed = _fieldDelArm === c.id;
+    return `<div class="fld-row">
+      <button class="fld-dot" style="background:${esc(c.color)}" onclick="cycleFieldColor('${c.id}')" aria-label="${esc(c.name)} 색 바꾸기"></button>
+      <input class="fld-name" value="${esc(c.name)}" maxlength="20" aria-label="분야 이름"
+             onkeydown="if(event.key==='Enter'&&!event.isComposing)this.blur()" onchange="renameField('${c.id}', this.value)"/>
+      <span class="fld-meta">습관 ${n}개${tgt}</span>
+      <button class="fld-del${armed ? ' arm' : ''}" onclick="delFieldFromCard('${c.id}')">${armed ? '한 번 더' : '삭제'}</button>
+    </div>`;
+  }).join('');
+}
+function addFieldFromCard() {
+  const inp = $('field-new'), name = inp.value.trim();
+  if (!name) return;
+  if (fieldNames().includes(name)) { showToast('이미 있는 분야'); return; }
+  ensureField(name);
+  inp.value = '';
+  renderFields();
+}
+function renameField(id, raw) {
+  const name = String(raw || '').trim().slice(0, 20);
+  const cats = allCats(), c = cats.find(x => x.id === id);
+  if (!c) return;
+  if (!name || name === c.name) { renderFields(); return; }
+  if (cats.some(x => x.id !== id && x.name === name)) { showToast('이미 있는 분야'); renderFields(); return; }
+  const old = c.name; c.name = name;
+  saveAllCats(cats);
+  const hs = loadHabits(); let n = 0;
+  hs.forEach(h => { if (h.category === old) { h.category = name; n++; } });
+  if (n) saveHabits(hs);
+  showToast(n ? `분야 이름 변경 · 습관 ${n}개 같이 변경` : '분야 이름 변경');
+  renderFields();
+}
+function cycleFieldColor(id) {
+  const cats = allCats(), c = cats.find(x => x.id === id);
+  if (!c) return;
+  const i = WK_CAT_COLORS.indexOf(c.color);
+  c.color = WK_CAT_COLORS[(i + 1) % WK_CAT_COLORS.length];
+  saveAllCats(cats);
+  renderFields();
+}
+// 실수로 지우지 않게 두 번 눌러야 지워요(앱 안 확인창 대신)
+function delFieldFromCard(id) {
+  if (_fieldDelArm !== id) {
+    _fieldDelArm = id; renderFields();
+    setTimeout(() => { if (_fieldDelArm === id) { _fieldDelArm = null; renderFields(); } }, 3000);
+    return;
+  }
+  _fieldDelArm = null;
+  delWeekCat(id);                // 습관은 남기고 분야 없음 · 주간 목표량 정리
+  renderFields();
+}
 // 루틴 템플릿
 const loadTemplates = () => lsGet(K.tpl, []);
 function saveTemplates(d) { lsSet(K.tpl, d); scheduleSync(); }
@@ -3221,7 +3307,7 @@ function switchTab(name, btn) {
   if (name === 'day')      renderDay();
   if (name === 'stats')    renderStats();
   if (name === 'growth')   renderGrowth();
-  if (name === 'goals')    { renderFinalGoal(); renderTodos(); renderGoals(); }
+  if (name === 'goals')    { renderFinalGoal(); renderTodos(); renderGoals(); renderFields(); }
   if (name === 'analysis') renderAnalysis();
   if (typeof lucide !== 'undefined') lucide.createIcons();
 }

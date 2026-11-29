@@ -126,7 +126,8 @@ the default 분야 a new user starts with. `seedFieldsQuiet()` fills them in (an
 with a raw `localStorage.setItem` on purpose — going through `lsSet` would stamp the week plan as freshly
 edited and let an empty new device overwrite the cloud copy. `fieldNames()` is the list; `ensureField(name)`
 creates one when the user picks "＋ 새 분야". Deleting a 분야 (`delWeekCat`) leaves its habits in place with
-`category: ''`. The app sends `fields` to `/api/day-agent` and `/api/goal-to-habits`, and the server
+`category: ''`. The 목표 tab has a 분야 card (`renderFields()`): rename (`renameField` also renames the
+habits' `category`), tap the dot to cycle color, add, and delete with a two-tap confirm. The app sends `fields` to `/api/day-agent` and `/api/goal-to-habits`, and the server
 (`fieldList` / `pickField` in `server/routes/ai.js`) only accepts those names. Test: `test/fieldcheck.mjs`. `checked[date]` is `true` (완료) or `'min'` (최소 버전만). Both count as done everywhere, so never compare with `=== true`; use truthiness. `min` is the optional "바쁜 날엔 이거라도" text.
 
 `at[date]` is the time of day the habit was checked, `'HH:MM'` in local time. `stampCheck(h, date)`
