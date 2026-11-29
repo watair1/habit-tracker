@@ -204,6 +204,23 @@ quick memo, `?go=today` opens 오늘. Their URLs are absolute because the manife
 widgets are not possible for a PWA on Android; a real widget would need a native wrapper (later, maybe).
 Test: `test/quickmemocheck.mjs`.
 
+## Everyday-App Conveniences
+
+Copied from what ordinary apps do (user: "보통 앱들에 있는 걸 베껴"):
+- **Closing sheets**: phone back button, tapping the dark backdrop, Esc, and dragging the sheet down from
+  the top (>110px or a fast flick) all close the top sheet. `openModal` pushes a history entry and records
+  the id in `_ovStack`; `popstate` closes the top one via `closeOverlay(id)` (which knows `agent-modal` →
+  `closeAgent`, `photo-view` → `closePhotoView`). `closeModal` from code calls `history.back()` and swallows
+  the resulting popstate (`_ovSkipPop`). Always open/close sheets through these, never by toggling `.open`.
+- **Undo instead of confirm**: deleting a habit, memo, goal, 실천 항목, day todo, event or template happens
+  at once and shows `#undo-bar` for 5s. `withUndo(label, storeKeys, fn, onCommit)` snapshots the stores
+  first; `onCommit` runs only when undo is no longer possible (memo photos are dropped there).
+- **Habit long-press menu** (0.5s touch, or right-click): 수정 · 최소 버전 · 단계 펼치기 · 삭제. The trash button
+  left the habit row; delete also sits at the bottom of the edit sheet (`#m-del`).
+- Short vibration on habit check, tapping the active tab scrolls to top, and a capture-phase keydown
+  listener drops Enter while Korean IME is composing (`isComposing`/229) so no input saves half a syllable.
+Test: `test/conveniencecheck.mjs`.
+
 ## Swipe Between Tabs
 
 Swiping sideways on a phone moves to the next/previous tab in tab-bar order (left swipe = next),

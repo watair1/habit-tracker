@@ -130,12 +130,16 @@ const makeFile = (w, h) => page.evaluate(([w, h]) => new Promise(res => {
     memos[0].images = [id];
     saveMemos(memos);
     currentMemoId = memos[0].id;
-    deleteMemoModal();                       // confirm 은 테스트가 자동으로 확인 눌러줘요
+    deleteMemoModal();                       // 바로 지우고 5초 동안 되돌리기
     await new Promise(r => setTimeout(r, 250));
-    return { memos: loadMemos().length, img: !!(await imgGet(id)) };
+    const during = !!(await imgGet(id));     // 되돌릴 수 있는 동안엔 사진을 남겨 둬요
+    _undo.commit();                          // 되돌리기 시간이 끝난 것처럼
+    await new Promise(r => setTimeout(r, 250));
+    return { memos: loadMemos().length, during, img: !!(await imgGet(id)) };
   });
   ok('메모가 지워짐', res.memos, 0);
-  yes('붙어 있던 사진도 같이 지워짐', !res.img);
+  yes('되돌리기 시간 동안은 사진이 남아 있음', res.during);
+  yes('되돌리기 시간이 지나면 사진도 지워짐', !res.img);
 }
 
 // ── 6. 하루 기록에 붙이기 ────────────────────────────────

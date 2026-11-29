@@ -410,6 +410,8 @@
        스크롤도 안 됐습니다. (개별 모달이 inline 으로 더 큰 값을 줘도 괜찮아요) */
     .sheet { background: #0c0c0c; border-radius: 24px 24px 0 0; padding: 26px 20px calc(36px + env(safe-area-inset-bottom)); width: 100%; max-width: 500px; animation: slideUp .3s cubic-bezier(0.32,0.72,0,1); border-top: 1px solid var(--border); max-height: 88vh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
     @keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
+    .sheet { position: relative; }
+    .sheet::before { content: ''; position: absolute; top: 9px; left: 50%; width: 38px; height: 4px; margin-left: -19px; border-radius: 4px; background: #333; }
     .sheet-title { font-size: 1rem; font-weight: 700; margin-bottom: 15px; color: var(--text); }
     .fg { margin-bottom: 13px; }
     .fg label { font-size: .75rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; display: block; text-transform: uppercase; letter-spacing: .5px; }
@@ -418,6 +420,17 @@
     .steps-box { margin-top: 8px; display: grid; gap: 4px; }
     .step-row { display: flex; align-items: center; gap: 8px; font-size: .8rem; color: var(--text); cursor: pointer; }
     .step-row input { width: 16px; height: 16px; accent-color: var(--primary); flex: none; }
+    .undo-bar { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+      display: flex; align-items: center; gap: 14px; background: #1d1d1d; border: 1px solid #333; border-radius: 12px; padding: 10px 10px 10px 16px;
+      font-size: .82rem; color: var(--text); z-index: 1000; transition: opacity .2s, transform .2s; max-width: calc(100vw - 32px); }
+    .undo-bar.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    .undo-bar span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .undo-bar button { flex: none; background: none; border: none; color: var(--primary); font-weight: 700; font-size: .82rem; padding: 4px 6px; cursor: pointer; }
+    #habit-list .habit-card { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }  /* 길게 누를 때 글자 선택 · 시스템 메뉴 막기 */
+    .hm-list { display: grid; gap: 6px; }
+    .hm-list button { display: flex; align-items: center; gap: 10px; width: 100%; background: #161616; border: 1px solid var(--border); border-radius: 12px; padding: 13px 14px; color: var(--text); font: inherit; font-size: .9rem; text-align: left; cursor: pointer; }
+    .hm-list button svg { width: 17px; height: 17px; }
+    .hm-list button.danger { color: #ef4444; }
     .fld-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
     .fld-row:last-child { border-bottom: none; }
     .fld-dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.15); cursor: pointer; flex: none; padding: 0; }
@@ -1646,6 +1659,7 @@
       <button class="btn-cancel" onclick="closeModal('add-modal')">취소</button>
       <button class="btn-confirm" id="add-modal-btn" onclick="addHabit()">추가하기</button>
     </div>
+    <button type="button" id="m-del" onclick="delHabit(editingHabitIdx)" style="display:none;width:100%;margin-top:10px;background:none;border:none;color:#ef4444;font-size:.82rem;padding:8px;cursor:pointer;">이 습관 삭제</button>
   </div>
 </div>
 
@@ -1842,6 +1856,20 @@
 </div>
 
 <div class="toast" id="toast"></div>
+<!-- 지운 직후 5초 동안 되돌리기 -->
+<div class="undo-bar" id="undo-bar" role="status"><span id="undo-label"></span><button type="button" onclick="undoLast()">되돌리기</button></div>
+<!-- 습관 길게 눌렀을 때 -->
+<div class="overlay" id="habit-menu-modal">
+  <div class="sheet">
+    <div class="sheet-title" id="hm-title"></div>
+    <div class="hm-list">
+      <button type="button" onclick="habitMenu('edit')"><i data-lucide="pencil"></i>수정</button>
+      <button type="button" id="hm-min" onclick="habitMenu('min')"><i data-lucide="minus"></i>최소 버전으로 체크</button>
+      <button type="button" id="hm-steps" onclick="habitMenu('steps')"><i data-lucide="list-checks"></i>단계 펼치기</button>
+      <button type="button" class="danger" onclick="habitMenu('del')"><i data-lucide="trash-2"></i>삭제</button>
+    </div>
+  </div>
+</div>
 <div class="ach-popup" id="ach-popup">
   <div class="ach-pop-icon" id="ap-icon"></div>
   <div class="ach-pop-badge">업적 달성</div>
@@ -2303,10 +2331,12 @@ async function openPhotoView(id) {
   const url = await imgUrl(id);
   if (!url) { showToast('사진을 찾지 못했어요'); return; }
   $('photo-view-img').src = url;
+  if (!$('photo-view').classList.contains('open')) { _ovStack.push('photo-view'); try { history.pushState({ htOverlay: 'photo-view' }, ''); } catch {} }
   $('photo-view').classList.add('open');
   if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 function closePhotoView() {
+  if ($('photo-view').classList.contains('open')) _ovForget('photo-view');
   $('photo-view').classList.remove('open');
   $('photo-view-img').removeAttribute('src');
 }
@@ -3313,6 +3343,8 @@ function navOnLevelUp(newLv) {
 
 // btn 을 안 넘기면 아래 탭 버튼 중에서 알아서 찾아요.
 function switchTab(name, btn) {
+  // 보고 있는 탭 버튼을 또 누르면 맨 위로 (보통 앱처럼)
+  if (btn && $('tab-' + name).classList.contains('active')) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   if (!btn) btn = [...document.querySelectorAll('.nav-btn')]
     .find(b => (b.getAttribute('onclick') || '').includes(`'${name}'`));
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
@@ -3330,13 +3362,52 @@ function switchTab(name, btn) {
   if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
-function openModal(id) { $(id).classList.add('open'); }
+// ── 창(시트) 열고 닫기 ──────────────────────────────────
+// 보통 앱처럼: 폰 뒤로가기 · 바깥 누르기 · Esc · 아래로 끌기로 닫혀요.
+// 뒤로가기는 창을 열 때 방문 기록을 하나 쌓아 두고, 뒤로가기(popstate)가 오면
+// 앱을 떠나는 대신 맨 위 창을 닫는 식이에요. 코드로 닫을 땐 쌓아 둔 기록도 같이 지워요.
+const _ovStack = [];
+let _ovSkipPop = 0, _ovFromPop = false;
+function openModal(id) {
+  const el = $(id);
+  if (!el.classList.contains('open')) {
+    _ovStack.push(id);
+    try { history.pushState({ htOverlay: id }, ''); } catch {}
+  }
+  el.classList.add('open');
+}
+// 창마다 닫는 방법이 다른 게 있어요(AI 비서는 떠 있는 버튼을 다시 보여줘야 함)
+function closeOverlay(id) {
+  if (id === 'agent-modal') return closeAgent();
+  if (id === 'photo-view') return closePhotoView();
+  closeModal(id);
+}
+function closeTopOverlay() {
+  const id = _ovStack[_ovStack.length - 1];
+  if (id) closeOverlay(id);
+  return !!id;
+}
+window.addEventListener('popstate', () => {
+  if (_ovSkipPop > 0) { _ovSkipPop--; return; }
+  const id = _ovStack[_ovStack.length - 1];
+  if (!id) return;
+  _ovFromPop = true;
+  try { closeOverlay(id); } finally { _ovFromPop = false; }
+});
+function _ovForget(id) {
+  const k = _ovStack.lastIndexOf(id);
+  if (k < 0) return;
+  _ovStack.splice(k, 1);
+  if (!_ovFromPop) { _ovSkipPop++; try { history.back(); } catch { _ovSkipPop--; } }
+}
 function closeModal(id) {
+  if ($(id).classList.contains('open')) _ovForget(id);
   $(id).classList.remove('open');
   if (id === 'add-modal') {
     editingHabitIdx = -1;
     $('add-modal-title').textContent = '습관 추가';
     $('add-modal-btn').textContent = '추가하기';
+    $('m-del').style.display = 'none';
   }
 }
 
@@ -3431,7 +3502,7 @@ function render() {
     const s = streakCount(h), r = successRate(h);
     const sep = rank === 4 && (k === 0 || rows[k - 1].rank !== 4) ? doneSep : '';
     return sep + `
-      <div class="habit-card${isDone?' done-card':''}${isMin?' min-card':''}${warn?' warn-card':''}">
+      <div class="habit-card${isDone?' done-card':''}${isMin?' min-card':''}${warn?' warn-card':''}" data-i="${i}">
         <button class="check-btn${isDone?' done':''}${isMin?' min':''}" onclick="toggle(${i})">${isMin?'<i data-lucide="minus"></i>':isDone?'<i data-lucide="check"></i>':''}</button>
         <div class="habit-info">
           <div class="habit-name">${esc(h.name)}</div>
@@ -3448,8 +3519,7 @@ function render() {
           ${!isDone ? stepsHtml(h, i, today) : ''}
         </div>
         ${(!isDone && h.min) ? `<button class="min-btn" onclick="toggleMin(${i})" title="${esc(h.min)}">최소</button>` : ''}
-        <button class="icon-btn" onclick="editHabit(${i})"><i data-lucide="pencil"></i></button>
-        <button class="icon-btn del" onclick="delHabit(${i})"><i data-lucide="trash-2"></i></button>
+        <button class="icon-btn" onclick="editHabit(${i})" aria-label="수정"><i data-lucide="pencil"></i></button>
       </div>`;
   }).join('');
   renderMemos();
@@ -3970,6 +4040,7 @@ function editHabit(i) {
   editingHabitIdx = i;
   $('add-modal-title').textContent = '습관 수정';
   $('add-modal-btn').textContent = '저장하기';
+  $('m-del').style.display = '';
   $('m-name').value = h.name;
   fillFieldSelect(h.category || '');
   $('m-steps').value = (h.steps || []).join('\n');
@@ -4047,6 +4118,7 @@ function setCheck(i, want) {
     return;
   }
   h.checked[today] = want; stampCheck(h, today);
+  try { navigator.vibrate && navigator.vibrate(12); } catch {}
   awardHabitXP(h, today, want);
   saveHabits(habits);
   awardAllDoneBonus(habits, today);
@@ -4060,10 +4132,93 @@ function toggle(i)    { setCheck(i, true); }
 function toggleMin(i) { setCheck(i, 'min'); }
 
 function delHabit(i) {
-  const habits = loadHabits();
-  if (!confirm(`"${habits[i].name}" 습관을 삭제할까요?`)) return;
-  habits.splice(i, 1); saveHabits(habits); render();
+  const name = loadHabits()[i] && loadHabits()[i].name;
+  withUndo(`'${name}' 삭제`, [K.h], () => {
+    const habits = loadHabits(); habits.splice(i, 1); saveHabits(habits);
+  });
+  closeModal('add-modal'); closeModal('habit-menu-modal');
+  render();
 }
+
+// ── 지우기 → 되돌리기 ──────────────────────────────────
+// 보통 앱처럼 "정말 지울까요?" 대신 바로 지우고, 아래에 5초 동안 '되돌리기'를 보여줘요.
+// 지우기 전 저장소를 통째로 찍어 두고, 되돌리면 그대로 다시 넣어요.
+// onCommit 은 되돌릴 수 없게 됐을 때 할 일(예: 메모 사진을 진짜로 버리기).
+let _undo = null;
+function withUndo(label, keys, fn, onCommit) {
+  if (_undo) _undo.commit();
+  const snap = keys.map(k => [k, localStorage.getItem(k)]);
+  fn();
+  const u = {
+    done: false,
+    commit() { if (this.done) return; this.done = true; clearTimeout(this.t); hideUndoBar(); _undo = null; if (onCommit) onCommit(); },
+    undo() {
+      if (this.done) return; this.done = true; clearTimeout(this.t); hideUndoBar(); _undo = null;
+      snap.forEach(([k, raw]) => { if (raw === null) localStorage.removeItem(k); else lsSet(k, JSON.parse(raw)); });
+      scheduleSync();
+      rerenderActiveTab();
+      showToast('되돌렸어요');
+    },
+  };
+  u.t = setTimeout(() => u.commit(), 5000);
+  _undo = u;
+  const bar = $('undo-bar');
+  $('undo-label').textContent = label;
+  bar.classList.add('show');
+}
+function hideUndoBar() { $('undo-bar').classList.remove('show'); }
+function undoLast() { if (_undo) _undo.undo(); }
+function rerenderActiveTab() {
+  const t = document.querySelector('.tab.active');
+  const name = t ? t.id.replace('tab-', '') : 'today';
+  if (name === 'today') render();
+  if (name === 'day') renderDay();
+  if (name === 'goals') { renderFinalGoal(); renderTodos(); renderGoals(); renderFields(); }
+  if (name === 'stats') renderStats();
+  if (name === 'growth') renderGrowth();
+  if (name === 'analysis') renderAnalysis();
+}
+
+// ── 습관 길게 눌러 메뉴 ─────────────────────────────────
+let _menuHabit = -1;
+function openHabitMenu(i) {
+  const h = loadHabits()[i]; if (!h) return;
+  _menuHabit = i;
+  $('hm-title').textContent = h.name;
+  const done = !!h.checked[todayStr()];
+  $('hm-min').style.display = h.min && !done ? '' : 'none';
+  $('hm-min').textContent = `최소 버전으로 체크 · ${h.min || ''}`;
+  $('hm-steps').style.display = (h.steps || []).length && !done ? '' : 'none';
+  try { navigator.vibrate && navigator.vibrate(15); } catch {}
+  openModal('habit-menu-modal');
+}
+function habitMenu(act) {
+  const i = _menuHabit; closeModal('habit-menu-modal');
+  if (i < 0) return;
+  if (act === 'edit') editHabit(i);
+  if (act === 'min') toggleMin(i);
+  if (act === 'steps') { const h = loadHabits()[i]; if (h) { _openSteps.add(h.id); render(); } }
+  if (act === 'del') delHabit(i);
+}
+// 습관 카드를 0.5초 누르고 있으면 메뉴. 손가락이 움직이면(스크롤) 취소.
+(() => {
+  let tm = null, x0 = 0, y0 = 0, fired = false;
+  const clear = () => { clearTimeout(tm); tm = null; };
+  document.addEventListener('touchstart', e => {
+    const card = e.target.closest && e.target.closest('#habit-list .habit-card');
+    if (!card || e.target.closest('button, input, label')) return;
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; fired = false;
+    tm = setTimeout(() => { fired = true; openHabitMenu(+card.dataset.i); }, 500);
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (tm && Math.hypot(e.touches[0].clientX - x0, e.touches[0].clientY - y0) > 10) clear();
+  }, { passive: true });
+  document.addEventListener('touchend', e => { clear(); if (fired) { e.preventDefault(); fired = false; } });
+  document.addEventListener('contextmenu', e => {           // 컴퓨터에선 오른쪽 클릭
+    const card = e.target.closest && e.target.closest('#habit-list .habit-card');
+    if (card) { e.preventDefault(); openHabitMenu(+card.dataset.i); }
+  });
+})();
 
 // ── STATS ─────────────────────────────────────────────────
 // ── 그래프 ────────────────────────────────────────────────
@@ -4548,8 +4703,8 @@ function addGoal() {
 }
 
 function delGoal(id) {
-  const goals = loadGoals().filter(g=>g.id!==id);
-  saveGoals(goals); renderGoals(); showToast('목표가 삭제되었어요');
+  withUndo('목표 삭제', [K.g], () => saveGoals(loadGoals().filter(g=>g.id!==id)));
+  renderGoals();
 }
 
 function openFinalGoalModal() {
@@ -5112,12 +5267,12 @@ function autoSaveMemo() {
 
 function deleteMemoModal() {
   if (!currentMemoId) return;
-  if (!confirm('이 메모를 삭제할까요?')) return;
   const all = loadMemos();
   const gone = all.find(x => x.id === currentMemoId);
-  dropImages(gone && gone.images);   // 붙어 있던 사진도 같이 버려요 (안 그러면 계속 자리만 차지)
-  const memos = all.filter(x => x.id !== currentMemoId);
-  saveMemos(memos);
+  // 사진은 되돌리기 시간이 지난 뒤에 버려요 (그 전에 버리면 되돌려도 사진이 없어요)
+  withUndo('메모 삭제', [K.m], () => {
+    saveMemos(loadMemos().filter(x => x.id !== gone.id));
+  }, () => dropImages(gone && gone.images));
   renderMemos();
   closeModal('memo-modal');
 }
@@ -5285,9 +5440,7 @@ function toggleTodo(i) {
 }
 
 function deleteTodo(i) {
-  const todos = loadTodos();
-  todos.splice(i, 1);
-  saveTodos(todos);
+  withUndo('실천 항목 삭제', [K.t], () => { const todos = loadTodos(); todos.splice(i, 1); saveTodos(todos); });
   renderTodos();
 }
 
@@ -5721,7 +5874,49 @@ function checkStreakRisk() {
 
 // ── KEYBOARD & EVENTS ─────────────────────────────────────
 $('new-habit').addEventListener('keydown', e=>{ if(e.key==='Enter') openAddModal(); });
-document.addEventListener('keydown', e=>{ if(e.key==='Escape') { closeModal('add-modal'); closeModal('goal-modal'); closeModal('final-goal-modal'); closeModal('memo-modal'); closeModal('recall-modal'); } });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeTopOverlay(); });
+// 어느 창이든 바깥(어두운 배경)을 누르면 닫혀요
+document.querySelectorAll('.overlay').forEach(o => o.addEventListener('click', e => {
+  if (e.target === o && o.classList.contains('open')) closeOverlay(o.id);
+}));
+// 한글을 치는 중에 누른 Enter 는 글자 조합을 끝내는 키예요. 그때 저장까지 해 버리면
+// 마지막 글자가 두 번 들어가거나 덜 들어가요. 입력칸의 Enter 처리 전에 여기서 걸러요.
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.isComposing || e.keyCode === 229)) e.stopPropagation();
+}, true);
+
+// ── 창을 아래로 끌어서 닫기 ──────────────────────────────
+// 맨 위까지 올려 둔 상태에서 아래로 끌면 창이 손가락을 따라 내려오고, 충분히 내리면 닫혀요.
+(() => {
+  let sh = null, y0 = 0, dy = 0, t0 = 0;
+  document.addEventListener('touchstart', e => {
+    const s = e.target.closest && e.target.closest('.overlay.open > .sheet');
+    if (!s || e.touches.length !== 1) return;
+    if (e.target.closest('input, textarea, select, [contenteditable], .tl-scroll, canvas')) return;
+    if (s.scrollTop > 0) return;
+    sh = s; y0 = e.touches[0].clientY; dy = 0; t0 = Date.now();
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!sh) return;
+    dy = e.touches[0].clientY - y0;
+    if (dy <= 0 || sh.scrollTop > 0) { sh.style.transform = ''; if (dy < -6) sh = null; return; }
+    sh.style.transition = 'none';
+    sh.style.transform = `translateY(${dy}px)`;
+  }, { passive: true });
+  document.addEventListener('touchend', () => {
+    if (!sh) return;
+    const s = sh; sh = null;
+    const fast = dy > 40 && Date.now() - t0 < 250;
+    s.style.transition = 'transform .2s ease';
+    if (dy > 110 || fast) {
+      s.style.transform = 'translateY(100%)';
+      setTimeout(() => { s.style.transition = ''; s.style.transform = ''; closeOverlay(s.parentElement.id); }, 180);
+    } else {
+      s.style.transform = '';
+      setTimeout(() => { s.style.transition = ''; }, 220);
+    }
+  });
+})();
 // 배경을 눌러 닫아도 떠 있는 버튼이 다시 보이도록 closeAgent 를 거쳐요
 $('agent-modal').addEventListener('click', e=>{ if(e.target===e.currentTarget) closeAgent(); });
 $('add-modal').addEventListener('click', e=>{ if(e.target===e.currentTarget) closeModal('add-modal'); });
@@ -6204,7 +6399,7 @@ function toggleDayTodo(id){
   renderDayTodos(); renderTimeline(); renderDayRate();
 }
 function delDayTodo(id){
-  const d=getDay(dayCursor); d.todos=d.todos.filter(x=>x.id!==id); setDay(dayCursor,d);
+  withUndo('할 일 삭제', [K.d], () => { const d=getDay(dayCursor); d.todos=d.todos.filter(x=>x.id!==id); setDay(dayCursor,d); });
   renderDayTodos(); renderTimeline(); renderDayRate();
 }
 
@@ -6364,7 +6559,7 @@ function applyTemplate(id){
   showToast(`'${t.name}'을(를) 적용했어요`);
   renderTimeline(); renderDayRate();
 }
-function deleteTemplate(id){ saveTemplates(loadTemplates().filter(x=>x.id!==id)); renderTplList(); }
+function deleteTemplate(id){ withUndo('템플릿 삭제', [K.tpl], () => saveTemplates(loadTemplates().filter(x=>x.id!==id))); renderTplList(); }
 // 겹치는 이벤트를 칼럼으로 분할
 function layoutEvents(evs){
   const res={}; let i=0;
@@ -6493,7 +6688,8 @@ function ensureHabitChecked(habitId, date){
 }
 function deleteEvent(){
   if(!_editingEventId) return;
-  const d=getDay(dayCursor); d.events=d.events.filter(x=>x.id!==_editingEventId); setDay(dayCursor,d);
+  const gid=_editingEventId;
+  withUndo('일정 삭제', [K.d], () => { const d=getDay(dayCursor); d.events=d.events.filter(x=>x.id!==gid); setDay(dayCursor,d); });
   closeModal('event-modal'); _editingEventId=null;
   renderTimeline(); renderDayRate();
 }
