@@ -243,11 +243,25 @@ the tab-bar animation run as usual; the new tab slides in from the swipe side (`
 
 ## XP & Level System
 
-Levels (XP thresholds): 새싹(0) → 도전자(100) → 습관인(250) → 마스터(500) → 레전드(900) → 신화(1500)
+Levels never end (user, 11/29). Lv.1–6 keep their thresholds and names: 새싹(0) → 도전자(100) → 습관인(250) →
+마스터(500) → 레전드(900) → 신화(1500). Above that each level needs 600 more, growing by 40 per level
+(`lvMin(lv)`), and has no name until the user names them (`lvLabel(info)` → "Lv.7"). `lvInfo(xp)` returns
+`{lv, name, pct, prevMin, nextMin}`.
 
-`addXP(amt)` increments XP and shows a level-up toast if threshold crossed. Levels defined in `LVS` array.
+`addXP(amt)` increments XP and shows a level-up toast if threshold crossed.
 
-XP sources: habit check (+10 base, +5 if ≥3-day streak, +10 if ≥7-day streak), all habits done (+20 bonus), goal added (+15), achievement unlocked (+30), first habit ever (+20).
+XP rules (user, 11/29 — counted, not per-item, so making more habits/goals/todos is not a farm):
+- Habits: a day is worth `DAY_HABIT_XP` 40 split across the habits that existed that day (`habitShareXP`);
+  최소 버전 is half. Everything goes through `awardHabitXP` and the `paid[date]` ledger. All done +20 (`dayBonus`).
+- Streaks: once per habit at 7 / 30 / 100 days → +30 / +100 / +300 (`awardStreakMilestones`, `user.streakMs`).
+  There is no per-check streak bonus any more.
+- Goals: no XP for adding; the goal card's 달성 button gives +30 the first time (`toggleGoalDone`, `g.awarded`).
+- 실천 항목 +5 the first time it is done (`t.awarded`) · 오늘 할 일 ✓ +3, at most 5 per day ·
+  일정 평가 +5, at most 3 per day (`review.paid`) · 하이라이트 +15 · 주간 돌아보기 +15 · 업적 +30 · 첫 습관 +20 · 집중 25분 +5.
+- `recalcXPv2(quiet)` rebuilds old XP under these rules once (`user.xpVer = 2`), including `paid` and `dayBonus`.
+  At startup it runs quiet (raw `setItem`, no dirty mark) so a stale device can't overwrite newer cloud data;
+  after `loadFromCloud()` it runs again normally if the cloud brought back an old-rules user. 집중 XP can't be
+  recounted (not stored). Tests that seed `ht_user_v2` should include `xpVer: 2`. Test: `test/xp2check.mjs`.
 
 Achievements defined in `ACHS` array; each has an `ok(habits, user)` predicate checked after every state change via `checkAchs()`.
 

@@ -19,7 +19,7 @@ async function open(xp, aiIcon) {
   const errs = [];
   page.on('pageerror', e => errs.push(e.message));
   await page.addInitScript(([xp, aiIcon]) => {
-    localStorage.setItem('ht_user_v2', JSON.stringify({ xp, achievements: [], totalChecks: 0, ...(aiIcon ? { aiIcon } : {}) }));
+    localStorage.setItem('ht_user_v2', JSON.stringify({ xp, achievements: [], totalChecks: 0, xpVer: 2, ...(aiIcon ? { aiIcon } : {}) }));
     localStorage.setItem('ht_habits_v2', JSON.stringify([{ id: 'h0', name: '물', createdAt: '2026-09-01', checked: {}, category: '건강', timeSlot: '아침', freq: null, min: '' }]));
   }, [xp, aiIcon]);
   await page.goto(APP);

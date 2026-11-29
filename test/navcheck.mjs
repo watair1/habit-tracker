@@ -24,7 +24,7 @@ async function open(user, extra) {
   const errs = [];
   page.on('pageerror', e => errs.push(e.message));
   await page.addInitScript(([user, extra]) => {
-    localStorage.setItem('ht_user_v2', JSON.stringify({ xp: 0, achievements: [], totalChecks: 0, ...user }));
+    localStorage.setItem('ht_user_v2', JSON.stringify({ xp: 0, achievements: [], totalChecks: 0, xpVer: 2, ...user }));
     localStorage.setItem('ht_habits_v2', JSON.stringify([{ id:'h0', name:'물', createdAt:'2026-09-01', checked:{}, category:'건강', timeSlot:'아침', freq:null, min:'' }]));
     if (extra) for (const [k,v] of Object.entries(extra)) localStorage.setItem(k, v);
   }, [user, extra]);

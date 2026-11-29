@@ -432,6 +432,8 @@
     .hm-list button { display: flex; align-items: center; gap: 10px; width: 100%; background: #161616; border: 1px solid var(--border); border-radius: 12px; padding: 13px 14px; color: var(--text); font: inherit; font-size: .9rem; text-align: left; cursor: pointer; }
     .hm-list button svg { width: 17px; height: 17px; }
     .hm-list button.danger { color: #ef4444; }
+    .goal-done-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); border-radius: 8px; font: inherit; font-size: .7rem; font-weight: 700; padding: 4px 9px; cursor: pointer; }
+    .goal-done-btn.on { background: var(--primary); border-color: var(--primary); color: #000; }
     .fld-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
     .fld-row:last-child { border-bottom: none; }
     .fld-dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.15); cursor: pointer; flex: none; padding: 0; }
@@ -1924,6 +1926,7 @@ async function onFbAuthChange(user) {
     $('user-avatar').src = user.photoURL || '';
     $('user-name').textContent = (user.displayName || '사용자').split(' ')[0];
     await loadFromCloud();
+    recalcXPv2();        // 클라우드에서 예전 규칙의 XP 를 받아왔으면 여기서 다시 계산 (한 번만)
     render(); updateHdrXP();
     navApply(navStyleNow()); aiIconApply();
     showToast((user.displayName || '사용자').split(' ')[0] + '님 환영해요.');
@@ -2718,14 +2721,26 @@ const LVS = [
   { min:900,  name:'레전드', e:'' },
   { min:1500, name:'신화',   e:'' },
 ];
-function lvInfo(xp) {
-  let li = LVS[0], lv = 1;
-  for (let i = 0; i < LVS.length; i++) { if (xp >= LVS[i].min) { li = LVS[i]; lv = i + 1; } }
-  const next = LVS[lv] || null;
-  const prevMin = li.min, nextMin = next ? next.min : prevMin + 500;
-  const pct = next ? Math.min(100, Math.round(((xp - prevMin) / (nextMin - prevMin)) * 100)) : 100;
-  return { lv, name: li.name, e: li.e, pct, nextMin, prevMin };
+// 레벨은 끝이 없어요 (사용자 결정 11/29). Lv.1~6 기준은 그대로 두고, 그 위로는
+// 한 레벨에 600 이 필요하고 레벨마다 40씩 늘어나요. 하루 60 쯤 벌면 열흘~3주에 한 번.
+// Lv.7 부터 이름은 사용자가 지을 예정이라 그 전까진 이름 없이 "Lv.7" 로만 보여요.
+function lvMin(lv) {                      // 그 레벨이 시작되는 XP
+  if (lv <= LVS.length) return LVS[lv - 1].min;
+  let m = LVS[LVS.length - 1].min;
+  for (let n = LVS.length + 1; n <= lv; n++) m += 600 + 40 * (n - LVS.length - 1);
+  return m;
 }
+function lvName(lv) { return lv <= LVS.length ? LVS[lv - 1].name : ''; }
+function lvInfo(xp) {
+  xp = Math.max(0, xp || 0);
+  let lv = 1;
+  while (xp >= lvMin(lv + 1)) lv++;
+  const prevMin = lvMin(lv), nextMin = lvMin(lv + 1);
+  const pct = Math.min(100, Math.round(((xp - prevMin) / (nextMin - prevMin)) * 100));
+  return { lv, name: lvName(lv), e: '', pct, nextMin, prevMin };
+}
+// "Lv.3 습관인" / 이름 없는 레벨은 "Lv.7"
+const lvLabel = info => `Lv.${info.lv}${info.name ? ' ' + info.name : ''}`;
 
 function addXP(amt) {
   const u = loadUser();
@@ -2736,7 +2751,7 @@ function addXP(amt) {
   updateHdrXP();
   if (after > before) {
     const opened = navOnLevelUp(after), icon = aiIconOnLevelUp(after);
-    showToast(`레벨 업 — ${lvInfo(u.xp).name} (Lv.${after})` + (opened ? ` · 새 탭바 '${opened.name}'가 열렸어요` : '') + (icon ? ` · 새 AI 아이콘 '${icon.name}'` : ''));
+    showToast(`레벨 업 — ${lvLabel(lvInfo(u.xp))}` + (opened ? ` · 새 탭바 '${opened.name}'가 열렸어요` : '') + (icon ? ` · 새 AI 아이콘 '${icon.name}'` : ''));
   }
   showXPFloat(amt);
 }
@@ -2823,7 +2838,7 @@ function showAchPopup(a) {
 function updateHdrXP() {
   const u = loadUser();
   const info = lvInfo(u.xp);
-  $('hdr-level').textContent = `Lv.${info.lv} ${info.name}`;
+  $('hdr-level').textContent = lvLabel(info);
   $('hdr-xp').style.width = info.pct + '%';
 }
 
@@ -4060,9 +4075,33 @@ function editHabit(i) {
 
 // 체크는 두 단계예요. true = 다 함, 'min' = 최소 버전만 함.
 // 둘 다 "한 것"으로 세서 연속 기록이 안 끊깁니다. 그게 최소 버전의 존재 이유예요.
-// 대신 XP는 다르게 줍니다 (최소 5, 완료 10 + 연속 보너스).
-const MIN_XP = 5;
-function fullXP(h) { const s = streakCount(h); return 10 + (s >= 7 ? 10 : s >= 3 ? 5 : 0); }
+//
+// XP 는 개수가 아니라 비율로 줘요 (사용자 결정 11/29). 예전엔 체크 하나에 +10 이라
+// 습관을 많이 만들수록 XP 가 많이 들어오는 꼼수가 됐어요. 이제 하루 습관 XP 40 을
+// 그날 있던 습관 수로 나눠요. 최소 버전은 그 절반. 다 채우면 +20 은 따로.
+const DAY_HABIT_XP = 40;
+function habitsOn(date, habits) { return (habits || loadHabits()).filter(h => (h.createdAt || '') <= date); }
+function habitShareXP(date, want, habits) {
+  const n = Math.max(1, habitsOn(date, habits).length);
+  const full = Math.max(1, Math.round(DAY_HABIT_XP / n));
+  return want === 'min' ? Math.max(1, Math.round(full / 2)) : full;
+}
+// 연속 보너스는 체크마다가 아니라, 습관마다 연속 7 · 30 · 100 에 닿을 때 한 번씩 크게.
+const STREAK_MS = [[7, 30], [30, 100], [100, 300]];
+function awardStreakMilestones(h) {
+  const s = streakCount(h);
+  const u = loadUser();
+  u.streakMs = u.streakMs || {};
+  const got = u.streakMs[h.id] || 0;
+  let pay = 0, hit = 0;
+  for (const [d, xp] of STREAK_MS) if (s >= d && got < d) { pay += xp; hit = d; }
+  if (!pay) return 0;
+  u.streakMs[h.id] = hit;
+  saveUser(u);
+  addXP(pay);
+  showToast(`'${h.name}' ${hit}일 연속 +${pay} XP`);
+  return pay;
+}
 
 // ── XP 는 날짜당 한 번만 ──────────────────────────────────
 // 예전엔 체크하는 순간마다 줬어요. 그래서 체크 → 취소 → 체크를 반복하면
@@ -4076,10 +4115,11 @@ function fullXP(h) { const s = streakCount(h); return 10 + (s >= 7 ? 10 : s >= 3
 // 각자 XP를 주다 규칙이 어긋났어요. 이제 전부 이 함수를 거칩니다.
 function awardHabitXP(h, date, want) {
   if (!h.paid) h.paid = {};
-  const target  = want === 'min' ? MIN_XP : fullXP(h);
+  const target  = habitShareXP(date, want);
   const already = h.paid[date] || 0;
   const pay = Math.max(0, target - already);
   if (pay > 0) { h.paid[date] = already + pay; addXP(pay); }
+  awardStreakMilestones(h);
   return pay;
 }
 
@@ -4099,6 +4139,7 @@ function unstampCheck(h, date) { if (h.at) delete h.at[date]; }
 // 하루를 다 채운 보너스도 날짜당 한 번만. 하나 풀었다 다시 채우면
 // 예전엔 20 XP 가 또 들어왔어요.
 function awardAllDoneBonus(habits, date) {
+  habits = habitsOn(date, habits);
   if (!habits.length || !habits.every(x => !!x.checked[date])) return;
   const u = loadUser();
   if (!u.dayBonus) u.dayBonus = {};
@@ -4713,7 +4754,87 @@ function addGoal() {
   closeModal('goal-modal');
   renderGoals();
   showToast('목표가 추가되었어요.');
-  addXP(15);
+  // XP 는 추가할 때가 아니라 달성할 때 줘요 (막 만들면 쌓이는 꼼수 방지)
+}
+
+// ── 기존 XP 를 새 규칙으로 한 번 다시 계산 (user.xpVer = 2) ──────────
+// 사용자 결정 11/29: 새 규칙으로 다시 계산. 남아 있는 기록으로 셀 수 있는 것만 셉니다.
+//   습관 체크(비율) · 다 채운 날 +20 · 연속 7/30/100 · 업적 +30 · 첫 습관 +20
+//   하이라이트 +15 · 일정 평가 +5(하루 3번) · 주간 돌아보기 +15 · 목표 달성 +30
+// 집중 모드 +5 는 기록이 안 남아서 셀 수 없어요(빠짐). 레벨이 내려갈 수도 있어요.
+// 습관의 h.paid(그날 준 XP)도 새 몫으로 다시 적어 둬야 앞으로 두 번 안 줘요.
+// quiet: 앱을 켤 때(클라우드를 아직 안 받았을 때)는 '고친 것' 표시 없이 저장해요.
+// 표시하면 이 기기의 옛 기록이 다른 기기의 더 새 기록을 클라우드에서 덮어써요.
+// 클라우드를 받은 뒤에 한 번 더 부르면(그때 xpVer 가 없으면) 정식으로 저장해서 올라가요.
+function recalcXPv2(quiet) {
+  const u = loadUser();
+  if (u.xpVer >= 2) return false;
+  const habits = loadHabits(), days = loadDayData();
+  if (!habits.length && !(u.xp > 0)) return false;     // 새 기기 · 빈 기록: 셀 것도 없고 클라우드를 덮으면 안 돼요
+  let xp = 0;
+  const dates = new Set();
+  habits.forEach(h => {
+    h.paid = {};
+    Object.entries(h.checked || {}).forEach(([d, mark]) => {
+      if (!mark) return;
+      const v = habitShareXP(d, mark, habits);
+      h.paid[d] = v; xp += v; dates.add(d);
+    });
+  });
+  u.dayBonus = {};
+  dates.forEach(d => {
+    const on = habitsOn(d, habits);
+    if (on.length && on.every(h => !!h.checked[d])) { u.dayBonus[d] = true; xp += 20; }
+  });
+  u.streakMs = {};
+  habits.forEach(h => {
+    const m = maxStreak(h);
+    let hit = 0;
+    for (const [d, v] of STREAK_MS) if (m >= d) { xp += v; hit = d; }
+    if (hit) u.streakMs[h.id] = hit;
+  });
+  xp += (u.achievements || []).length * 30;
+  if (habits.length) xp += 20;
+  let daysTouched = false;
+  Object.values(days).forEach(rec => {
+    if (rec.highlight && rec.highlight.awarded) xp += 15;
+    let n = 0;
+    (rec.events || []).forEach(e => {
+      if (e.review && e.review.awarded && n < 3) { n++; xp += 5; if (!e.review.paid) { e.review.paid = true; daysTouched = true; } }
+    });
+  });
+  Object.values(loadWeekReviews()).forEach(r => { if (r && r.doneAt) xp += 15; });
+  loadGoals().forEach(g => { if (g.awarded) xp += GOAL_XP; });
+  loadTodos().forEach(t => { if (t.awarded) xp += TODO_XP; });
+  const before = u.xp || 0;
+  u.xp = xp; u.xpVer = 2;
+  if (quiet) {
+    try {
+      localStorage.setItem(K.h, JSON.stringify(habits));
+      if (daysTouched) localStorage.setItem(K.d, JSON.stringify(days));
+      localStorage.setItem(K.u, JSON.stringify(u));
+    } catch {}
+  } else {
+    saveHabits(habits);
+    if (daysTouched) saveDayData(days);
+    saveUser(u);
+  }
+  if (before !== xp) showToast(`XP 를 새 규칙으로 다시 계산했어요: ${before} → ${xp}`);
+  return true;
+}
+
+// 목표 달성 — 처음 달성할 때만 +30. 취소했다 다시 눌러도 또 주지 않아요.
+const GOAL_XP = 30;
+function toggleGoalDone(id) {
+  const goals = loadGoals(), g = goals.find(x => x.id === id);
+  if (!g) return;
+  if (g.doneAt) { delete g.doneAt; saveGoals(goals); renderGoals(); return; }
+  g.doneAt = todayStr();
+  const first = !g.awarded;
+  g.awarded = true;
+  saveGoals(goals); renderGoals();
+  if (first) { addXP(GOAL_XP); showToast(`목표 달성 +${GOAL_XP} XP`); }
+  else showToast('목표 달성');
 }
 
 function delGoal(id) {
@@ -5447,10 +5568,14 @@ function addTodo() {
   renderTodos();
 }
 
+const TODO_XP = 5;
 function toggleTodo(i) {
   const todos = loadTodos();
   todos[i].done = !todos[i].done;
+  const award = todos[i].done && !todos[i].awarded;     // 처음 완료할 때만
+  if (award) todos[i].awarded = true;
   saveTodos(todos);
+  if (award) addXP(TODO_XP);
   renderTodos();
 }
 
@@ -5474,7 +5599,10 @@ function renderGoals() {
       return `<div class="goal-item ${g.type}">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;">
           <div><div style="font-size:.68rem;font-weight:700;color:#999;margin-bottom:2px;">${TL[g.type]} 목표</div><div class="goal-title">${esc(g.title)}</div></div>
-          <button class="icon-btn del" onclick="delGoal('${g.id}')">✕</button>
+          <div style="display:flex;gap:4px;align-items:center;flex:none;">
+            <button class="goal-done-btn${g.doneAt?' on':''}" onclick="toggleGoalDone('${g.id}')">${g.doneAt?'달성함':'달성'}</button>
+            <button class="icon-btn del" onclick="delGoal('${g.id}')">✕</button>
+          </div>
         </div>
         <div class="goal-meta" style="display:inline-flex;align-items:center;gap:5px;"><i data-lucide="calendar" style="width:12px;height:12px;vertical-align:-2px;"></i>${g.targetDate} · ${dl>0?`D-${dl}`:dl===0?'오늘 마감!':'기한 초과'}${lh.length?` · 연결 ${lh.length}개 습관`:''}</div>
         ${lh.length?`<div class="goal-prog-bar"><div class="goal-prog-fill" style="width:${prog}%;background:${barColor}"></div></div><div style="font-size:.7rem;color:#999;margin-top:3px;">습관 달성도 ${prog}%</div>`:''}
@@ -6410,9 +6538,18 @@ function toggleDayTodo(id){
   if(!t) return;
   const cur=todoStatus(t);
   t.status=TODO_STATUS_CYCLE[(TODO_STATUS_CYCLE.indexOf(cur)+1)%TODO_STATUS_CYCLE.length];
+  // 처음 완료(✓)할 때 +3, 하루 5개까지 (할 일을 잔뜩 만들어 XP 를 쌓는 꼼수 방지)
+  let award=false;
+  if(t.status==='o' && !t.awarded){
+    const n=d.todos.filter(x=>x.awarded).length;
+    t.awarded=true;
+    award = n < DAY_TODO_XP_MAX;
+  }
   setDay(dayCursor,d);
+  if(award) addXP(DAY_TODO_XP);
   renderDayTodos(); renderTimeline(); renderDayRate();
 }
+const DAY_TODO_XP = 3, DAY_TODO_XP_MAX = 5;
 function delDayTodo(id){
   withUndo('할 일 삭제', [K.d], () => { const d=getDay(dayCursor); d.todos=d.todos.filter(x=>x.id!==id); setDay(dayCursor,d); });
   renderDayTodos(); renderTimeline(); renderDayRate();
@@ -6732,7 +6869,9 @@ function saveReview(){
   const d=getDay(dayCursor), ev=d.events.find(x=>x.id===_reviewEventId);
   const wasAwarded = ev.review && ev.review.awarded;
   ev.review={ done:_reviewDraft.done, rating:_reviewDraft.rating, note:$('rv-note').value.trim(), awarded:wasAwarded||_reviewDraft.done };
-  if(_reviewDraft.done && !wasAwarded){ addXP(5); showToast('일정 평가 완료 +5 XP'); }
+  // 일정 평가 XP 는 하루 3번까지 (일정을 잔뜩 만들어 쌓는 꼼수 방지)
+  const reviewedToday = d.events.filter(x => x !== ev && x.review && x.review.paid).length;
+  if(_reviewDraft.done && !wasAwarded && reviewedToday < 3){ ev.review.paid = true; addXP(5); showToast('일정 평가 완료 +5 XP'); }
   setDay(dayCursor,d);
   if(_reviewDraft.done && ev.habitId) ensureHabitChecked(ev.habitId, dayCursor);   // 연결 습관 자동 체크
   closeModal('review-modal'); _reviewEventId=null;
@@ -8050,6 +8189,7 @@ function initPWA() {
 (function init() {
   const d=new Date(), days=['일','월','화','수','목','금','토'];
   $('hdr-date').textContent=`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 (${days[d.getDay()]})`;
+  recalcXPv2(true);      // 기존 XP 를 새 규칙으로 (한 번만, 클라우드를 덮지 않게 조용히)
   updateHdrXP();
   navApply(navStyleNow(), true);   // 탭바 모양 (레벨에 따라 열린 것)
   aiIconApply();                   // AI 아이콘 (레벨에 따라 열린 것)

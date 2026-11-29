@@ -57,7 +57,7 @@ const xp  = () => page.evaluate(() => loadUser().xp);
   await page.evaluate(() => toggle(0));
 }
 
-// ── 최소 → 완료 로 올리면 차액만 ────────────────────────
+// ── 최소 → 완료 로 올리면 차액만 (11/29 부터 XP 는 하루 40 을 습관 수로 나눔) ──
 {
   await page.evaluate(() => {
     const hs = loadHabits().map(h => ({ ...h, checked: {}, paid: {} }));
@@ -68,15 +68,15 @@ const xp  = () => page.evaluate(() => loadUser().xp);
   });
   await page.evaluate(() => toggleMin(0));
   const afterMin = await xp();
-  ok('최소 버전은 5 XP', afterMin, 5);
+  ok('습관 2개면 최소 버전은 10 XP (하루 40 ÷ 2 의 절반)', afterMin, 10);
 
   await page.evaluate(() => toggle(0));
-  ok('완료로 올리면 차액 5만 더 (총 10)', await xp(), 10);
+  ok('완료로 올리면 차액 10만 더 (총 20)', await xp(), 20);
 
   await page.evaluate(() => toggleMin(0));    // 다시 최소로 내림
-  ok('도로 최소로 내려도 안 깎이고 안 늘어남', await xp(), 10);
+  ok('도로 최소로 내려도 안 깎이고 안 늘어남', await xp(), 20);
   await page.evaluate(() => toggle(0));
-  ok('또 완료로 올려도 그대로', await xp(), 10);
+  ok('또 완료로 올려도 그대로', await xp(), 20);
 }
 
 // ── 하루 전부 완료 보너스도 한 번만 ─────────────────────
