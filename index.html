@@ -43,7 +43,9 @@
     @keyframes titleWiggle { 0%,100%{transform:rotate(0) scale(1)} 30%{transform:rotate(-6deg) scale(1.08)} 70%{transform:rotate(6deg) scale(1.08)} }
     .sprout-piece { position: fixed; top: -30px; font-size: 1.1rem; line-height: 1; pointer-events: none; z-index: 997; will-change: transform, opacity; }
     @keyframes sproutFall { to { transform: translateY(105vh) rotate(var(--spin)); opacity: 0; } }
-    .header-right { display: flex; gap: 8px; align-items: center; }
+    .header-right { display: flex; gap: 6px; align-items: center; min-width: 0; }
+    .header-right > * { white-space: nowrap; flex: none; }
+    .add-bar > input { min-width: 0; }   /* 없으면 입력칸이 줄어들지 않아 좁은 폰에서 버튼이 화면 밖으로 밀려요 */
     .level-badge { background: var(--primary-light); border: 1px solid rgba(179,240,0,0.3); border-radius: 20px; padding: 4px 11px; font-size: 0.75rem; font-weight: 700; color: var(--primary); }
     .notif-btn { background: #1c1c1c; border: 1px solid var(--border); border-radius: 8px; padding: 5px 9px; color: #888; cursor: pointer; font-size: 1rem; }
     .header-date { font-size: 0.73rem; color: var(--muted); margin-bottom: 8px; }
@@ -885,7 +887,7 @@
       <button class="notif-btn" id="qm-btn" onclick="openQuickMemo()" title="메모 바로 쓰기" aria-label="메모 바로 쓰기"><i data-lucide="pen-line" style="width:15px;height:15px;vertical-align:-2px;"></i></button>
       <button class="notif-btn" onclick="openSearch()" title="기능 찾기"><i data-lucide="search" style="width:15px;height:15px;vertical-align:-2px;"></i></button>
       <button class="login-btn" id="login-btn" onclick="loginWithGoogle()">로그인</button>
-      <button class="notif-btn" onclick="requestNotif()" title="알림 설정">알림</button>
+      <button class="notif-btn" onclick="requestNotif()" title="알림 설정" aria-label="알림 설정"><i data-lucide="bell" style="width:15px;height:15px;vertical-align:-2px;"></i></button>
     </div>
   </div>
   <div class="header-date" id="hdr-date"></div>
