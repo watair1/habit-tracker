@@ -10,6 +10,8 @@
 | `redesign-plan.html` | 처음 만든 개편 계획 + 탭바 6종 데모 (브라우저로 열기) |
 | `conversation-log.md` | 대화 기록 원문 (코드 작업 기록은 뺌) |
 | `app-features.md` | 우리 앱 기능 소개 (다른 AI 에게 아이디어 물을 때 붙이기) |
+| `questions.md` | 답 기다리는 것 모음 (문서 정리 때 처리) |
+| `RENDER_TODO.md` | Render · Firebase 콘솔에서 할 일 |
 | `demos/` · `img/` | 데모 페이지 원본 · 캡처 |
 
 ---

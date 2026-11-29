@@ -1,0 +1,356 @@
+<title>3D 유리 구슬</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Archivo+Black&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* 레이아웃: 위는 유리를 직접 계산해 그리는 무대(WebGL), 아래는 모양 · 손잡이 · 배경. 어두운 한 가지 모습 */
+:root {
+  --bg: #08070a;
+  --panel: #121015;
+  --edge: #2a2530;
+  --fg: #efeae3;
+  --mute: #918a96;
+  --warm: #ff8a3d;
+  --font: 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font); line-height: 1.5; }
+.wrap { max-width: 760px; margin: 0 auto; padding-block: 22px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 16px; }
+header { display: grid; gap: 4px; }
+.k { font-family: var(--mono); font-size: 12px; color: var(--warm); letter-spacing: .08em; }
+h1 { margin: 0; font-size: clamp(24px, 5vw, 32px); font-weight: 700; text-wrap: balance; }
+header p { margin: 0; color: var(--mute); font-size: 14px; max-width: 62ch; }
+.stage { position: relative; width: 100%; aspect-ratio: 1 / 1.08; max-height: 640px; border-radius: 20px; overflow: hidden;
+  border: 1px solid var(--edge); touch-action: none; user-select: none; -webkit-user-select: none; background: #1a0e07; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+.stage canvas:active { cursor: grabbing; }
+.hint { position: absolute; left: 12px; bottom: 10px; font-size: 12px; color: rgba(255,255,255,.75); background: rgba(0,0,0,.35);
+  padding: 4px 10px; border-radius: 99px; pointer-events: none; }
+.controls { background: var(--panel); border: 1px solid var(--edge); border-radius: 18px; padding: 16px 18px; display: grid; gap: 14px; }
+.row { display: grid; grid-template-columns: 92px minmax(0, 1fr) 64px; gap: 12px; align-items: center; }
+.row label { font-size: 14px; font-weight: 500; }
+.row label small { display: block; font-size: 11.5px; color: var(--mute); font-weight: 400; }
+.row output { font-family: var(--mono); font-size: 12px; color: var(--mute); text-align: right; font-variant-numeric: tabular-nums; line-height: 1.3; }
+.row output b { display: block; font-family: var(--font); font-weight: 500; font-size: 11.5px; color: var(--warm); }
+input[type=range] { width: 100%; accent-color: var(--warm); }
+.seg { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.seg .lab { font-size: 12.5px; color: var(--mute); width: 100%; }
+.seg button { font: inherit; font-size: 13px; color: var(--fg); background: transparent; border: 1px solid var(--edge); border-radius: 99px; padding: 6px 14px; cursor: pointer; }
+.seg button[aria-pressed=true] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.seg button:focus-visible, input:focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
+.chk { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; }
+.note { font-size: 13px; color: var(--mute); margin: 0; }
+.warn { font-size: 13px; padding: 10px 14px; border-radius: 12px; border: 1px solid #5a3a22; background: #1d130c; color: #f3c9a8; margin: 0; }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="k">실험 · 3D 유리</div>
+    <h1>3D 유리 구슬</h1>
+    <p>빛이 유리를 들어갔다 나오는 길을 화면 점마다 계산해서 그려. 굴절을 올리다 보면 어느 순간 뒤 배경이 뒤집혀.</p>
+  </header>
+  <p class="warn" id="warn" hidden>이 브라우저에서 WebGL을 켤 수 없어서 유리를 그릴 수 없어.</p>
+
+  <div class="stage" id="stage">
+    <canvas id="gl"></canvas>
+    <span class="hint">유리를 끌면 이동 · 바깥을 끌면 회전</span>
+  </div>
+
+  <div class="controls">
+    <div class="seg" role="group" aria-label="모양">
+      <span class="lab">모양</span>
+      <button type="button" data-shape="0" aria-pressed="true">구슬</button>
+      <button type="button" data-shape="1" aria-pressed="false">렌즈</button>
+      <button type="button" data-shape="2" aria-pressed="false">도넛</button>
+      <button type="button" data-shape="3" aria-pressed="false">알약</button>
+    </div>
+    <div class="row"><label for="s-ior">굴절<small>Refraction</small></label><input type="range" id="s-ior" min="100" max="200" value="112"><output id="o-ior"></output></div>
+    <div class="row"><label for="s-disp">무지개<small>Rainbow</small></label><input type="range" id="s-disp" min="0" max="100" value="45"><output id="o-disp"></output></div>
+    <div class="row"><label for="s-frost">서리<small>Frost</small></label><input type="range" id="s-frost" min="0" max="100" value="0"><output id="o-frost"></output></div>
+    <div class="row"><label for="s-light">빛<small>Light</small></label><input type="range" id="s-light" min="0" max="100" value="70"><output id="o-light"></output></div>
+    <div class="row"><label for="s-size">크기<small>Size</small></label><input type="range" id="s-size" min="20" max="48" value="34"><output id="o-size"></output></div>
+    <div class="row"><label for="s-dist">배경 거리<small>Distance</small></label><input type="range" id="s-dist" min="10" max="60" value="30"><output id="o-dist"></output></div>
+    <div class="seg" role="group" aria-label="배경">
+      <span class="lab">배경</span>
+      <button type="button" data-bg="stripe" aria-pressed="true">줄무늬</button>
+      <button type="button" data-bg="dial" aria-pressed="false">다이얼</button>
+      <button type="button" data-bg="app" aria-pressed="false">우리 앱 화면</button>
+    </div>
+    <label class="chk"><input type="checkbox" id="spin"> 자동으로 천천히 돌기</label>
+  </div>
+  <p class="note">배경 거리가 멀수록, 굴절이 셀수록 더 빨리 뒤집혀. 구슬일 때는 언제 뒤집히는지 굴절 옆에 표시돼.</p>
+</div>
+
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const stage = $('stage'), cv = $('gl');
+const gl = cv.getContext('webgl', { antialias: false, premultipliedAlpha: false });
+if (!gl) { $('warn').hidden = false; return; }
+
+// ── 셰이더 ──────────────────────────────────
+const VS = `attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }`;
+const FS = `
+precision highp float;
+uniform vec2 uRes, uC; uniform float uR, uIor, uDisp, uFrost, uLight, uDist;
+uniform mat3 uRot; uniform int uShape; uniform sampler2D uTex;
+
+float sdRR(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
+float sdf(vec3 p){
+  p = uRot * p;
+  if (uShape == 0) return length(p) - 1.;
+  if (uShape == 1) { vec3 r = vec3(1., 1., .42); float k0 = length(p / r), k1 = length(p / (r * r)); return k0 * (k0 - 1.) / k1; }
+  if (uShape == 2) { vec2 q = vec2(length(p.xy) - .66, p.z); return length(q) - .34; }
+  float rr = .17; float d2 = sdRR(p.xy, vec2(1.05, .62), .42) + rr;
+  vec2 w = vec2(d2, abs(p.z) - .2 + rr);
+  return min(max(w.x, w.y), 0.) + length(max(w, 0.)) - rr;
+}
+vec3 nrm(vec3 p){ vec2 k = vec2(1., -1.) * .0015;
+  return normalize(k.xyy * sdf(p + k.xyy) + k.yyx * sdf(p + k.yyx) + k.yxy * sdf(p + k.yxy) + k.xxx * sdf(p + k.xxx)); }
+vec3 bg(vec2 uv, float b){ return texture2D(uTex, clamp(uv, .001, .999), b).rgb; }
+vec3 hue(float w){ w *= .8; return clamp(vec3(abs(w * 6. - 3.) - 1., 2. - abs(w * 6. - 2.), 2. - abs(w * 6. - 4.)), 0., 1.); }
+
+void main(){
+  vec2 fc = gl_FragCoord.xy, uv0 = fc / uRes;
+  vec3 ro = vec3((fc - uC) / uR, 3.), rd = vec3(0., 0., -1.);
+  vec3 base = bg(uv0, 0.);
+  // 그림자 + 모인 빛(코스틱): 물체 아래 배경에
+  vec2 sp = (fc - uC) / uR - vec2(.18, -.34);
+  float sh = exp(-pow(length(sp) / 1.05, 3.)) * .38;
+  float ca = exp(-pow(length(sp - vec2(.05, .1)) / .32, 2.)) * .35 * (uIor - 1.);
+  vec3 bgc = base * (1. - sh) + vec3(1., .78, .5) * ca * uLight;
+  if (length(ro.xy) > 1.75) { gl_FragColor = vec4(bgc, 1.); return; }
+
+  float t = 0., dmin = 1e3; bool hit = false; vec3 p;
+  for (int i = 0; i < 72; i++) { p = ro + rd * t; float d = sdf(p); dmin = min(dmin, d); if (d < .0008) { hit = true; break; } t += d; if (t > 6.) break; }
+  float px = 1. / uR;
+  if (!hit) {
+    // 가장자리 바로 바깥은 살짝 밝은 테두리로 이어 줌(계단 줄이기)
+    float rim = (1. - smoothstep(0., 1.6 * px, dmin)) * .5 * uLight;
+    gl_FragColor = vec4(bgc + rim, 1.); return;
+  }
+  vec3 n = nrm(p);
+  float cosi = max(dot(-rd, n), 0.);
+  float F = .04 + .96 * pow(1. - cosi, 5.);
+
+  // 안쪽 길(기본 굴절률로 한 번)
+  vec3 rdi = refract(rd, n, 1. / uIor);
+  vec3 q = p - n * .004; float ti = .01;
+  for (int i = 0; i < 56; i++) { float d = -sdf(q + rdi * ti); if (d < .0008) break; ti += max(d, .003); }
+  vec3 pe = q + rdi * ti, ne = nrm(pe);
+
+  // 색 7개로 나눠 따로 꺾기
+  vec3 acc = vec3(0.), ws = vec3(0.);
+  float fb = uFrost * 5.5;
+  for (int k = 0; k < 7; k++) {
+    float w = float(k) / 6.;
+    float ior = uIor + uDisp * (w - .5) * 2.;
+    vec3 rk = refract(rd, n, 1. / ior);
+    vec3 pk = q + rk * ti;
+    vec3 ok = refract(rk, -ne, ior);
+    if (dot(ok, ok) < .5) ok = reflect(rk, -ne);
+    float tb = (-uDist - pk.z) / min(ok.z, -.08);
+    vec2 h = pk.xy + ok.xy * tb;
+    vec3 c = hue(w);
+    acc += bg((uC + h * uR) / uRes, fb) * c; ws += c;
+  }
+  vec3 col = acc / ws;
+  col *= mix(vec3(1.), vec3(.95, .965, 1.), clamp(ti, 0., 2.) * .5);
+
+  // 반사 + 맺히는 빛
+  vec3 rr = reflect(rd, n);
+  vec3 env = bg(uv0 + rr.xy * .22, 3.5) * 1.2;
+  vec3 L1 = normalize(vec3(-.55, .65, .55)), L2 = normalize(vec3(.6, -.35, .45));
+  float s1 = pow(max(dot(rr, L1), 0.), 90.) * 2.6 + pow(max(dot(rr, L1), 0.), 12.) * .22;
+  float s2 = pow(max(dot(rr, L2), 0.), 40.) * .35;
+  col = mix(col, env, F * (.35 + .65 * uLight));
+  col += (s1 + s2) * uLight * vec3(1., .97, .92);
+  col += pow(1. - cosi, 3.) * .1 * uLight;
+  // 실루엣 경계 부드럽게
+  float edge = smoothstep(0., 1.2 * px, -sdf(p - n * 1.2 * px));
+  gl_FragColor = vec4(mix(bgc, col, .35 + .65 * edge), 1.);
+}`;
+function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+const prog = gl.createProgram();
+gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
+if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+gl.useProgram(prog);
+const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+const aLoc = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(aLoc); gl.vertexAttribPointer(aLoc, 2, gl.FLOAT, false, 0, 0);
+const U = {}; for (const n of ['uRes', 'uC', 'uR', 'uIor', 'uDisp', 'uFrost', 'uLight', 'uDist', 'uRot', 'uShape', 'uTex']) U[n] = gl.getUniformLocation(prog, n);
+
+// ── 배경 그림 (1024 정사각 텍스처에 무대 비율대로 늘려 그림) ──
+const TEX = 1024, tc = document.createElement('canvas'); tc.width = tc.height = TEX;
+const tex = gl.createTexture();
+let bgMode = 'stripe', W = 0, H = 0;
+function drawBg() {
+  const c = tc.getContext('2d'); c.setTransform(TEX / W, 0, 0, TEX / H, 0, 0);
+  if (bgMode === 'stripe') stripe(c); else if (bgMode === 'dial') dial(c); else app(c);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tc);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  dirty = true;
+}
+function stripe(c) {
+  const hz = H * .56;
+  const g = c.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#120804'); g.addColorStop(.35, '#4a2209'); g.addColorStop(.54, '#c8642a'); g.addColorStop(.565, '#ffd2a0'); g.addColorStop(.6, '#8a3c14'); g.addColorStop(1, '#1a0c05');
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  // 세로 줄
+  for (let x = 0; x < W; x += 5) {
+    const f = 1 - Math.abs(x / W - .5) * 1.6;
+    c.fillStyle = `rgba(255,190,130,${(.05 + .16 * Math.max(0, f)) * (x % 15 === 0 ? 1.6 : 1)})`;
+    c.fillRect(x, H * .08, 1, hz - H * .08);
+  }
+  // 지평선 빛
+  const h = c.createRadialGradient(W * .5, hz, 0, W * .5, hz, W * .7);
+  h.addColorStop(0, 'rgba(255,220,170,.55)'); h.addColorStop(1, 'rgba(255,160,90,0)');
+  c.fillStyle = h; c.fillRect(0, hz - H * .2, W, H * .4);
+  c.fillStyle = 'rgba(255,236,210,.95)'; c.fillRect(0, hz - 1, W, 2);
+  // 큰 글자
+  const fs = W * .235;
+  c.font = `${fs}px "Archivo Black", "Noto Sans KR", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  const tg = c.createLinearGradient(0, hz + fs * .2, 0, hz + fs * 1.1);
+  tg.addColorStop(0, '#fff3e4'); tg.addColorStop(1, '#e7a06a');
+  c.fillStyle = tg; c.fillText('HABIT', W * .5, hz + fs * .98);
+}
+function dial(c) {
+  const g = c.createRadialGradient(W * .5, H * .58, 0, W * .5, H * .58, Math.max(W, H) * .8);
+  g.addColorStop(0, '#1d2140'); g.addColorStop(.55, '#0d0f1d'); g.addColorStop(1, '#05060a');
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.fillStyle = 'rgba(255,255,255,.07)';
+  for (let y = 8; y < H; y += 16) for (let x = 8; x < W; x += 16) c.fillRect(x, y, 1, 1);
+  const cx = W * .5, cy = H * .55, R = Math.min(W, H) * .46;
+  const s = c.createRadialGradient(cx - R * .12, cy - R * .55, 0, cx - R * .12, cy - R * .55, R * .7);
+  s.addColorStop(0, 'rgba(255,214,160,.95)'); s.addColorStop(.08, 'rgba(255,150,70,.55)'); s.addColorStop(.4, 'rgba(255,110,40,.12)'); s.addColorStop(1, 'rgba(255,110,40,0)');
+  c.fillStyle = s; c.fillRect(0, 0, W, H);
+  c.lineCap = 'round';
+  for (const [r0, r1, n, w] of [[R * .78, R * .98, 120, 1.4], [R * .42, R * .56, 72, 1.2]]) {
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2, big = i % 10 === 0, warm = i % 15 === 7;
+      c.strokeStyle = warm ? 'rgba(255,122,61,.95)' : `rgba(255,255,255,${big ? .85 : .45})`;
+      c.lineWidth = big || warm ? w * 1.6 : w;
+      const ra = big ? r0 - 8 : r0;
+      c.beginPath(); c.moveTo(cx + Math.cos(a) * ra, cy + Math.sin(a) * ra); c.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); c.stroke();
+    }
+  }
+  c.strokeStyle = 'rgba(255,255,255,.14)'; c.lineWidth = 1;
+  for (const r of [R * 1.08, R * .66, R * .3]) { c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke(); }
+}
+function app(c) {
+  c.fillStyle = '#0b0b0d'; c.fillRect(0, 0, W, H);
+  const u = W / 360, pad = 18 * u;
+  c.textAlign = 'left';
+  c.fillStyle = '#f2f2f2'; c.font = `700 ${22 * u}px "Noto Sans KR", sans-serif`; c.fillText('오늘', pad, 44 * u);
+  c.fillStyle = '#8b8b93'; c.font = `500 ${12 * u}px "Noto Sans KR", sans-serif`; c.fillText('11월 27일 목요일 · 3/5 완료', pad, 64 * u);
+  const items = [['아침 물 한 잔', true, '#b3f000'], ['독서 20분', true, '#5ec8ff'], ['스트레칭', false, '#ff8a5b'], ['영어 단어 30개', true, '#c59bff'], ['일기 쓰기', false, '#ffd166'], ['산책 30분', false, '#7ee0b5'], ['물 2L', true, '#5ec8ff'], ['정리 10분', false, '#ff8a5b']];
+  let y = 84 * u;
+  for (const [name, done, col] of items) {
+    const h = 54 * u;
+    c.fillStyle = '#17171b'; rr(c, pad, y, W - pad * 2, h, 14 * u); c.fill();
+    c.fillStyle = col; rr(c, pad + 12 * u, y + 15 * u, 24 * u, 24 * u, 7 * u); c.fill();
+    if (done) { c.strokeStyle = '#000'; c.lineWidth = 2.4 * u; c.beginPath(); c.moveTo(pad + 18 * u, y + 27 * u); c.lineTo(pad + 23 * u, y + 32 * u); c.lineTo(pad + 31 * u, y + 22 * u); c.stroke(); }
+    else { c.fillStyle = '#17171b'; rr(c, pad + 14.5 * u, y + 17.5 * u, 19 * u, 19 * u, 5 * u); c.fill(); }
+    c.fillStyle = done ? '#f2f2f2' : '#a5a5ad'; c.font = `500 ${14.5 * u}px "Noto Sans KR", sans-serif`; c.fillText(name, pad + 48 * u, y + 32 * u);
+    c.fillStyle = '#ff9d4d'; c.font = `500 ${11.5 * u}px "Noto Sans KR", sans-serif`; c.fillText(done ? '12일째' : '', W - pad - 50 * u, y + 32 * u);
+    y += h + 9 * u;
+  }
+}
+function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); }
+
+// ── 상태 ────────────────────────────────────
+const S = { ior: 1.12, disp: .45, frost: 0, light: .7, size: .34, dist: 3, shape: 0, yaw: 0, pitch: 0, x: .5, y: .5 };
+const PRESET = { 0: [0, 0], 1: [-24, 38], 2: [-18, 62], 3: [-16, 30] };
+let dpr = 1, dirty = true;
+
+function rot() {
+  const a = S.yaw * Math.PI / 180, b = S.pitch * Math.PI / 180;
+  const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+  // 점을 물체 안 좌표로: Rx(pitch) * Ry(yaw), 열 우선
+  const m = [ca, sa * sb, -sa * cb, 0, cb, sb, sa, -ca * sb, ca * cb];
+  return new Float32Array(m);
+}
+function resize() {
+  dpr = Math.min(1.75, devicePixelRatio || 1);
+  W = stage.clientWidth; H = stage.clientHeight;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  gl.viewport(0, 0, cv.width, cv.height);
+  drawBg();
+}
+function radius() { return Math.min(W, H) * S.size; }
+function frame() {
+  if (spin) { S.yaw += .25; dirty = true; }
+  if (dirty) {
+    dirty = false;
+    gl.uniform2f(U.uRes, cv.width, cv.height);
+    gl.uniform2f(U.uC, S.x * cv.width, (1 - S.y) * cv.height);
+    gl.uniform1f(U.uR, radius() * dpr);
+    gl.uniform1f(U.uIor, S.ior); gl.uniform1f(U.uDisp, S.disp * .09);
+    gl.uniform1f(U.uFrost, S.frost); gl.uniform1f(U.uLight, S.light); gl.uniform1f(U.uDist, S.dist);
+    gl.uniformMatrix3fv(U.uRot, false, rot()); gl.uniform1i(U.uShape, S.shape); gl.uniform1i(U.uTex, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  requestAnimationFrame(frame);
+}
+
+// ── 끌기: 유리 위면 이동, 바깥이면 회전 ─────────
+let drag = null;
+cv.addEventListener('pointerdown', e => {
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  const inside = Math.hypot(x - S.x * W, y - S.y * H) < radius() * 1.05;
+  drag = { mode: inside ? 'move' : 'rot', sx: e.clientX, sy: e.clientY, ox: S.x, oy: S.y, yaw: S.yaw, pitch: S.pitch };
+  cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+  if (drag.mode === 'move') { S.x = Math.max(.05, Math.min(.95, drag.ox + dx / W)); S.y = Math.max(.05, Math.min(.95, drag.oy + dy / H)); }
+  else { S.yaw = drag.yaw + dx * .5; S.pitch = Math.max(-85, Math.min(85, drag.pitch + dy * .5)); }
+  dirty = true;
+});
+const end = () => { drag = null; };
+cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+
+// ── 손잡이 ──────────────────────────────────
+function flipAt() { return 2 * S.dist / (2 * S.dist - 1); } // 구슬: 배경이 초점보다 멀면 뒤집힘
+function label() {
+  $('o-ior').innerHTML = S.ior.toFixed(2) + (S.shape === 0 ? `<b>${S.ior >= flipAt() ? '뒤집힘' : '안 뒤집힘'}</b>` : '');
+  $('o-disp').textContent = Math.round(S.disp * 100); $('o-frost').textContent = Math.round(S.frost * 100);
+  $('o-light').textContent = Math.round(S.light * 100); $('o-size').textContent = Math.round(S.size * 100);
+  $('o-dist').textContent = S.dist.toFixed(1);
+}
+const MAP = { ior: v => v / 100, disp: v => v / 100, frost: v => v / 100, light: v => v / 100, size: v => v / 100, dist: v => v / 10 };
+for (const k of Object.keys(MAP)) {
+  const el = $('s-' + k);
+  el.addEventListener('input', () => { S[k] = MAP[k](+el.value); label(); dirty = true; });
+}
+document.querySelectorAll('[data-shape]').forEach(b => b.addEventListener('click', () => {
+  S.shape = +b.dataset.shape; [S.yaw, S.pitch] = PRESET[S.shape];
+  document.querySelectorAll('[data-shape]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  label(); dirty = true;
+}));
+document.querySelectorAll('[data-bg]').forEach(b => b.addEventListener('click', () => {
+  bgMode = b.dataset.bg;
+  document.querySelectorAll('[data-bg]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  drawBg();
+}));
+let spin = false;
+$('spin').addEventListener('change', e => { spin = e.target.checked; });
+
+new ResizeObserver(() => { resize(); dirty = true; }).observe(stage);
+document.fonts && document.fonts.ready.then(() => drawBg());
+label(); resize(); requestAnimationFrame(frame);
+window.__glass = S; window.__dirty = () => { dirty = true; };
+})();
+</script>

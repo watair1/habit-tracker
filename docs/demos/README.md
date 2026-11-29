@@ -15,5 +15,11 @@ claude.ai 아티팩트로 올렸던 데모 페이지의 원본이에요. 작업 
 | `my-feature-b.html` | 나만의 기능 B: AI가 코드를 직접 짜서 격리 상자에서 실행 (claude.ai 의 AI 사용) | https://claude.ai/artifact/2w8SFWC77J6coSujWWodAg |
 | `sunset-print.html` | 노을 3안 판화: 색면 · 동네 실루엣 · 색판 교체 | https://claude.ai/artifact/DsvbjM4TVQkskVUcw6drLn |
 | `themes.html` | 테마 6개 · 1안 카드형 / 2안 풍경형 | https://claude.ai/artifact/Vo1zAhV4co89dxTiqkCWsm |
+| `neural-weave-4.html` | Neural Weave 4차: 일반 신경망 모양, 점 크기 같고 안 움직임, 2D/3D(끌어서 회전), 한 번에 한 갈래씩 순서대로 — **보류** (11/26 "나중에 하자") | https://claude.ai/artifact/VXwUD8MFYz1wb6y2ZcovYB |
+| `real-glass.html` | 진짜 유리 A: 앱 화면 위 유리(SVG 필터 굴절 · 무지개 · 서리 · 빛), 크롬 계열만 — 사용자 "퀄리티 살짝 아쉬움" | https://claude.ai/artifact/FoFQJJrCRkfXYcf9ZQ8roc |
+| `glass-3d.html` | 진짜 유리 B: WebGL 3D 유리 물체(구슬 · 렌즈 · 도넛 · 알약), 굴절 올리면 뒤집힘, 끌어서 이동 · 회전 | https://claude.ai/artifact/Brd2RNsduZ4xRnESJh2zYU |
 
 `../img/neural-weave-1vs2.png`: 1차와 2차 비교 캡처 (위: 1차 배치 · 리본 · 쌍곡면 / 아래: 물결 띠 · 기다림 · 도착 경로)
+`../img/neural-weave-4.png`: 4차 생각 중 장면 0.12초 간격 4장 (한 갈래가 점에서 점으로 뻗음)
+`../img/real-glass.png`: 유리 A (왼쪽 다이얼 배경 · 오른쪽 우리 앱 화면 배경)
+`../img/glass-3d.png`: 유리 B (구슬 굴절 1.12 안 뒤집힘 · 1.50 뒤집힘 · 도넛 · 알약)
