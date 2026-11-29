@@ -1086,7 +1086,7 @@
   </div>
   <div class="card">
     <div class="card-title">요일별 성공률</div>
-    <div class="section-sub" style="margin-bottom:11px;">어느 요일에 무너지는지 보여요</div>
+    <div class="section-sub" style="margin-bottom:11px;">무너지는 요일</div>
     <div id="day-analysis"></div>
   </div>
   <div class="card">
@@ -1120,12 +1120,12 @@
   </div>
   <div class="card" id="ns-card">
     <div class="card-title">탭바 모양</div>
-    <p class="fg-hint" style="margin:-4px 0 11px;">레벨이 오를 때마다 하나씩 열려요. 누르면 바로 바뀌어요.</p>
+    <p class="fg-hint" style="margin:-4px 0 11px;">레벨마다 하나씩 해금 · 누르면 바로 적용</p>
     <div class="ns-picker" id="ns-picker"></div>
   </div>
   <div class="card" id="ai-icon-card">
     <div class="card-title">AI 아이콘</div>
-    <p class="fg-hint" style="margin:-4px 0 11px;">레벨이 오르면 새 아이콘이 열려요. 고른 아이콘이 앱 안 AI 자리에 다 같이 바뀌어요.</p>
+    <p class="fg-hint" style="margin:-4px 0 11px;">레벨마다 새 아이콘 해금 · 앱 안 AI 자리 전체에 적용</p>
     <div class="ns-picker" id="ai-icon-picker"></div>
   </div>
   <div class="card">
@@ -1145,7 +1145,7 @@
   <!-- 목표 실천 항목 (하루 탭의 "오늘의 할 일"과는 다른 목록) -->
   <div class="card" style="margin-bottom:14px;">
     <div class="card-title">실천 항목</div>
-    <div class="section-sub" style="margin-bottom:10px;">목표를 이루려면 해야 하는 것들이에요. 오늘 처리할 일은 하루 탭에 적어주세요.</div>
+    <div class="section-sub" style="margin-bottom:10px;">목표를 위한 할 일 · 오늘 할 일은 하루 탭에</div>
     <div class="add-bar" style="margin-bottom:10px;">
       <input id="todo-input" placeholder="실천 항목 추가..." maxlength="50" onkeydown="if(event.key==='Enter')addTodo()"/>
       <button class="btn btn-sm" onclick="addTodo()">추가</button>
@@ -1192,7 +1192,7 @@
   <!-- A: API 키 없을 때 -->
   <div id="ai-key-setup" class="card ai-key-card" style="display:none;margin-bottom:13px;">
     <div class="card-title" style="color:var(--primary);">Claude AI 연결</div>
-    <p class="ai-key-desc">Anthropic API 키를 입력하면 Claude AI가 내 습관 데이터를 분석해드려요.<br>키는 이 기기에만 저장되며 외부로 전송되지 않아요.</p>
+    <p class="ai-key-desc">API 키 입력 시 Claude AI의 습관 데이터 분석<br>키는 이 기기에만 저장되며 외부로 전송되지 않아요.</p>
     <div class="ai-key-input-wrap">
       <input id="ai-key-input" type="password" placeholder="sk-ant-api03-..." autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')saveApiKey()"/>
       <button class="ai-key-toggle" id="ai-key-toggle-btn" onclick="toggleKeyVisibility()">보기</button>
@@ -1254,7 +1254,7 @@
     </label>
     <label class="notif-row">
       <input type="checkbox" id="n-event" onchange="saveNotif()">
-      <div><div class="notif-row-title">일정 시작 알림 (5분 전)</div><div class="notif-row-desc">하루 탭 일정 시작 5분 전에 알려줘요 · 앱이 열려 있을 때만</div></div>
+      <div><div class="notif-row-title">일정 시작 알림 (5분 전)</div><div class="notif-row-desc">일정 시작 5분 전 알림 · 앱이 열려 있을 때만</div></div>
     </label>
     <button class="btn" style="width:100%;margin-top:12px;" onclick="requestNotif()">알림 권한 허용</button>
   </div>
@@ -1440,7 +1440,7 @@
 <div class="reward-popup" id="reward-popup">
   <div class="rp-label">약속한 보상</div>
   <div class="rp-text" id="reward-text"></div>
-  <div class="rp-sub">해냈어요. 지금 누리세요 +15 XP</div>
+  <div class="rp-sub">오늘의 하이라이트 완료 · +15 XP</div>
 </div>
 
 <!-- AI 비서 — 어느 탭에서든 뜨는 버튼 -->
@@ -1505,7 +1505,7 @@
     <button class="btn" id="focus-toggle" onclick="toggleFocusTimer()">시작</button>
     <button class="btn btn-outline" onclick="resetFocusTimer()">다시</button>
   </div>
-  <div class="focus-hint">알림을 허용하면 시간이 끝날 때 알려드려요</div>
+  <div class="focus-hint">알림 허용 시 종료 알림</div>
 </div>
 
 <!-- 집중할 일 고르기 -->
@@ -1515,7 +1515,7 @@
       <span>무엇에 집중할까요?</span>
       <button class="icon-btn" onclick="closeModal('focus-pick-modal')"><i data-lucide="x" style="width:17px;height:17px;"></i></button>
     </div>
-    <div class="section-sub" style="margin-bottom:11px;">하나만 고르세요. 25분 동안 이것만 합니다.</div>
+    <div class="section-sub" style="margin-bottom:11px;">하나만 선택 · 25분 동안 이것만</div>
     <div id="focus-pick-list" style="overflow-y:auto;"></div>
   </div>
 </div>
@@ -1527,7 +1527,7 @@
       <span>지난 대화</span>
       <button class="icon-btn" onclick="closeModal('agent-hist-modal')"><i data-lucide="x" style="width:17px;height:17px;"></i></button>
     </div>
-    <div class="section-sub" style="margin-bottom:11px;">대화는 날짜별로 저장돼요. 누르면 그날로 이동해요.</div>
+    <div class="section-sub" style="margin-bottom:11px;">날짜별 저장 · 누르면 그날로 이동</div>
     <div id="agent-hist-list" style="overflow-y:auto;"></div>
   </div>
 </div>
@@ -1606,7 +1606,7 @@
     </div>
     <div class="fg"><label>바쁜 날엔 이거라도 <span style="color:var(--muted);font-weight:400;">(선택)</span></label>
       <input id="m-min" placeholder="예: 스쿼트 10개" maxlength="30"/>
-      <p class="fg-hint">도저히 못 할 것 같은 날, 이것만 해도 연속 기록이 안 끊겨요. 안 하는 것보단 훨씬 낫거든요.</p>
+      <p class="fg-hint">못 할 것 같은 날의 최소 버전 · 이것만 해도 연속 유지</p>
     </div>
     <div class="btn-row">
       <button class="btn-cancel" onclick="closeModal('add-modal')">취소</button>
@@ -1621,7 +1621,7 @@
     <div class="sheet-title">이번 주 돌아보기</div>
     <div id="wr-body"></div>
     <div class="fg" style="margin-top:15px;"><label>다음 주엔 이것 하나</label>
-      <p class="fg-hint" style="margin-top:0;margin-bottom:8px;">여러 개를 다 잘하려다 다 놓쳐요. 하나만 정하면 그 하나는 지킵니다.</p>
+      <p class="fg-hint" style="margin-top:0;margin-bottom:8px;">이번 주 하나만 집중</p>
       <div id="wr-picks" class="wr-picks"></div>
     </div>
     <div class="fg"><label>한 줄 남기기 <span style="color:var(--muted);font-weight:400;">(선택)</span></label>
@@ -2827,12 +2827,12 @@ function restoreLastTab() {
 // 열린 것 중에서 성장 탭에서 고를 수 있어요. 고른 건 user.navStyle 에 저장돼서
 // 로그인하면 폰과 패드가 같은 모양을 써요. 고른 적이 없으면 열린 것 중 가장 높은 단계.
 const NAV_STYLES = [
-  { id:'expand', lv:1, name:'펼쳐지는 라벨',   desc:'알약이 가운데서 펼쳐지며 이름이 나와요' },
-  { id:'pill',   lv:2, name:'미끄러지는 알약', desc:'알약이 늘어나며 옮겨가요' },
-  { id:'fill',   lv:3, name:'채워지는 아이콘', desc:'원이 퍼지고 아이콘이 꽉 차요' },
-  { id:'notch',  lv:4, name:'떠오르는 동그라미', desc:'동그라미가 날아가 내려앉아요' },
-  { id:'bubble', lv:5, name:'떠오르는 거품',   desc:'거품이 흩어지며 떠올라요' },
-  { id:'bulge',  lv:6, name:'솟아오르는 언덕', desc:'바가 언덕처럼 솟아 옮겨가요' },
+  { id:'expand', lv:1, name:'펼쳐지는 라벨',   desc:'가운데서 펼쳐지며 이름이 나오는 알약' },
+  { id:'pill',   lv:2, name:'미끄러지는 알약', desc:'늘어나며 옮겨 가는 알약' },
+  { id:'fill',   lv:3, name:'채워지는 아이콘', desc:'원이 퍼지며 꽉 차는 아이콘' },
+  { id:'notch',  lv:4, name:'떠오르는 동그라미', desc:'날아가 내려앉는 동그라미' },
+  { id:'bubble', lv:5, name:'떠오르는 거품',   desc:'흩어지며 떠오르는 거품' },
+  { id:'bulge',  lv:6, name:'솟아오르는 언덕', desc:'언덕처럼 솟아 옮겨 가는 바' },
 ];
 const NAV_REDUCE = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const nav = { style:null, cur:-1, x:0, bumps:[], raf:0, anim:null, t:0 };
@@ -3028,11 +3028,11 @@ function renderNavPicker() {
 // ── AI 아이콘 (레벨로 하나씩 열림) ──
 // 24칸 격자 · 선 굵기 1.75. 화면에서는 CSS mask 로 글자색을 입혀요.
 const AI_ICONS = [
-  { id:'cursor', lv:1, name:'움직이는 커서', desc:'화면을 돌아다니며 직접 해 줘요',
+  { id:'cursor', lv:1, name:'움직이는 커서', desc:'화면을 돌아다니며 직접 하는 커서',
     svg:'<path fill="none" stroke="#000" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M9 4.5 9 17l3.3-3.1 2.4 5.1 2.3-1.1-2.4-5h4.6Z"/><path fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" opacity=".6" d="M3.5 8.5h2.5M2.8 12h3.2M4 15.5h2"/>' },
   { id:'talk',   lv:2, name:'말하는 노드',   desc:'말 걸면 처리해 주는 비서',
     svg:'<path fill="none" stroke="#000" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M6.5 4.5h11a3 3 0 0 1 3 3v6.5a3 3 0 0 1-3 3H11l-4.5 3.5V17a3 3 0 0 1-3-3V7.5a3 3 0 0 1 3-3Z"/><path fill="none" stroke="#000" stroke-width="1.3" stroke-linecap="round" d="M8.3 12.4 12 9.6l3.7 2.8"/><circle cx="8.3" cy="12.4" r="1.4"/><circle cx="12" cy="9.6" r="1.4"/><circle cx="15.7" cy="12.4" r="1.4"/>' },
-  { id:'net',    lv:4, name:'작은 신경망',   desc:'층을 지나 답 하나로 모여요',
+  { id:'net',    lv:4, name:'작은 신경망',   desc:'층을 지나 답 하나로 모이는 신경망',
     svg:'<path fill="none" stroke="#000" stroke-width="1.15" stroke-linecap="round" opacity=".7" d="M4.5 7 12 5.5M4.5 7 12 12M4.5 7 12 18.5M4.5 17 12 5.5M4.5 17 12 12M4.5 17 12 18.5M12 5.5 19.5 12M12 12 19.5 12M12 18.5 19.5 12"/><circle cx="4.5" cy="7" r="1.55"/><circle cx="4.5" cy="17" r="1.55"/><circle cx="12" cy="5.5" r="1.55"/><circle cx="12" cy="12" r="1.55"/><circle cx="12" cy="18.5" r="1.55"/><circle cx="19.5" cy="12" r="2.1"/>' },
   { id:'orbit',  lv:6, name:'궤도',         desc:'곁을 도는 작은 별 하나',
     svg:'<ellipse fill="none" stroke="#000" stroke-width="1.5" cx="12" cy="12" rx="9.6" ry="3.4" transform="rotate(-26 12 12)"/><circle cx="12" cy="12" r="3.2"/><circle cx="17.65" cy="6.81" r="1.75"/>' },
@@ -3697,6 +3697,19 @@ function awardHabitXP(h, date, want) {
   return pay;
 }
 
+// ── 체크한 시각 ───────────────────────────────────────
+// 하루 리플레이 · 계획 vs 실제를 하려면 "몇 시에 했는지"가 필요해요.
+// 오늘 날짜로 체크할 때만 적어요. 지난 날짜를 나중에 체크한 건 진짜 시각이 아니라서요.
+// h.at[date] = 'HH:MM' (기기 현지 시각). 최소 → 완료로 올려도 처음 시각을 유지해요.
+function stampCheck(h, date) {
+  if (date !== todayStr()) return;
+  if (!h.at) h.at = {};
+  if (h.at[date]) return;
+  const d = new Date();
+  h.at[date] = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+function unstampCheck(h, date) { if (h.at) delete h.at[date]; }
+
 // 하루를 다 채운 보너스도 날짜당 한 번만. 하나 풀었다 다시 채우면
 // 예전엔 20 XP 가 또 들어왔어요.
 function awardAllDoneBonus(habits, date) {
@@ -3719,11 +3732,11 @@ function setCheck(i, want) {
   const habits = loadHabits(), today = todayStr();
   const h = habits[i], cur = h.checked[today];
   if (cur === want) {                        // 같은 걸 또 누르면 취소
-    delete h.checked[today];
+    delete h.checked[today]; unstampCheck(h, today);
     saveHabits(habits); render();
     return;
   }
-  h.checked[today] = want;
+  h.checked[today] = want; stampCheck(h, today);
   awardHabitXP(h, today, want);
   saveHabits(habits);
   awardAllDoneBonus(habits, today);
@@ -4405,7 +4418,7 @@ function openMemoExport() {
   if (q) bits.push(`"${q}" 검색에 걸린`);
   $('mex-count').textContent = bits.length
     ? `${bits.join(' ')} 메모 ${list.length}개만 나가요. 전부 내보내려면 위에서 필터와 검색을 지우고 다시 눌러주세요.`
-    : `메모 ${list.length}개를 내보내요.`;
+    : `메모 ${list.length}개 내보내기`;
 
   openModal('memo-export-modal');
   if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -6100,7 +6113,7 @@ function ensureHabitChecked(habitId, date){
   if(!habitId) return;
   const habits=loadHabits(), h=habits.find(x=>x.id===habitId);
   if(h && !h.checked[date]){
-    h.checked[date]=true;
+    h.checked[date]=true; stampCheck(h, date);
     awardHabitXP(h, date, true);          // 예전엔 자동 체크만 XP 를 안 줬어요. 이제 똑같이 줍니다
     saveHabits(habits);
     awardAllDoneBonus(habits, date);
@@ -6149,9 +6162,9 @@ function saveReview(){
 function toggleHabitDate(habitId, date){
   const habits=loadHabits(), h=habits.find(x=>x.id===habitId);
   if(!h) return;
-  if(h.checked[date]){ delete h.checked[date]; saveHabits(habits); }
+  if(h.checked[date]){ delete h.checked[date]; unstampCheck(h, date); saveHabits(habits); }
   else {
-    h.checked[date]=true;
+    h.checked[date]=true; stampCheck(h, date);
     awardHabitXP(h, date, true);
     saveHabits(habits);
     awardAllDoneBonus(habits, date);
@@ -7054,7 +7067,7 @@ function runAgentActions(actions){
       case 'check_habit': {
         const h=H().find(x=>x.id===a.id);
         if(h && !h.checked[dayCursor]){
-          h.checked[dayCursor]=true;
+          h.checked[dayCursor]=true; stampCheck(h, dayCursor);
           awardHabitXP(h, dayCursor, true);
           habitsDirty=true; checkedAny=true; n++;
         }
@@ -7062,7 +7075,7 @@ function runAgentActions(actions){
       }
       case 'uncheck_habit': {
         const h=H().find(x=>x.id===a.id);
-        if(h && h.checked[dayCursor]){ delete h.checked[dayCursor]; habitsDirty=true; n++; }
+        if(h && h.checked[dayCursor]){ delete h.checked[dayCursor]; unstampCheck(h, dayCursor); habitsDirty=true; n++; }
         break;
       }
       case 'delete_habit': {

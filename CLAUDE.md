@@ -107,6 +107,11 @@ files have no `images` key and still restore fine.
 
 **Habit shape** — `{id, name, createdAt, checked, paid, category, timeSlot, freq, min}`. `checked[date]` is `true` (완료) or `'min'` (최소 버전만). Both count as done everywhere, so never compare with `=== true`; use truthiness. `min` is the optional "바쁜 날엔 이거라도" text.
 
+`at[date]` is the time of day the habit was checked, `'HH:MM'` in local time. `stampCheck(h, date)`
+writes it only when `date` is today (a past date checked later has no real time), keeps the first
+time when 최소 is upgraded to 완료, and `unstampCheck(h, date)` clears it on uncheck. Every check and
+uncheck path calls these. It feeds 하루 리플레이 / 계획 vs 실제 later. Test: `test/checktimecheck.mjs`.
+
 `paid[date]` is the XP ledger — how much that date has already paid out. Unchecking
 does **not** clear it, so check→uncheck→check pays nothing the second time. All four
 check paths (today tab, day tab, event-linked auto-check, AI coach) go through
@@ -228,5 +233,8 @@ of running off the bottom of the screen — do not remove it. The add-habit moda
   screen values go muddy at 44px.
 - The app is started by an IIFE at the **bottom** of the script. It has to run after the
   consts above it are initialized — when it sat mid-file it crashed reading `ICON_BG`.
+- Small gray explanatory text (`section-sub`, `fg-hint`, `notif-row-desc`, picker `desc`, and the like)
+  ends in a noun: "날짜별 저장 · 누르면 그날로 이동", not "~해요" and not "~함/~음". Sentences stay where
+  the app or the AI 비서 is talking to the user (agent replies, the weekly review lines) and in warnings.
 - Download filenames must be ASCII. Browsers drop a non-ASCII `download` attribute
   entirely and save the file as extensionless `download`.
