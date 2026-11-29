@@ -33,7 +33,7 @@
       --bg: #000; --card: #0e0e0e; --card2: #161616; --text: #f0f0f0; --muted: #555;
       --border: #1f1f1f; --r: 16px; --shadow: 0 1px 0 #1f1f1f;
     }
-    body { font-family: 'Pretendard', 'Segoe UI', -apple-system, sans-serif; background: var(--bg); min-height: 100vh; color: var(--text); padding-bottom: calc(90px + env(safe-area-inset-bottom)); overflow-x: hidden; }
+    body { font-family: 'Pretendard', 'Segoe UI', -apple-system, sans-serif; background: var(--bg); min-height: 100vh; color: var(--text); padding-bottom: calc(160px + env(safe-area-inset-bottom)); overflow-x: hidden; }   /* 탭바 + AI 버튼에 마지막 카드가 안 가려지게 */
 
     /* HEADER */
     .app-header { background: rgba(0,0,0,0.85); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); color: #fff; padding: 18px 18px 14px; position: sticky; top: 0; z-index: 100; border-bottom: 1px solid var(--border); max-width: 500px; margin: 0 auto; }
@@ -411,6 +411,7 @@
     .sheet { background: #0c0c0c; border-radius: 24px 24px 0 0; padding: 26px 20px calc(36px + env(safe-area-inset-bottom)); width: 100%; max-width: 500px; animation: slideUp .3s cubic-bezier(0.32,0.72,0,1); border-top: 1px solid var(--border); max-height: 88vh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
     @keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
     .sheet { position: relative; }
+    .overlay.open > .sheet { max-height: min(88vh, calc(100% - 16px)); }   /* 키보드 위에 맞춰 줄었을 때 위로 안 넘치게 */
     .sheet::before { content: ''; position: absolute; top: 9px; left: 50%; width: 38px; height: 4px; margin-left: -19px; border-radius: 4px; background: #333; }
     .sheet-title { font-size: 1rem; font-weight: 700; margin-bottom: 15px; color: var(--text); }
     .fg { margin-bottom: 13px; }
@@ -499,7 +500,7 @@
     .ai-key-card { border-color: rgba(179,240,0,0.2); }
     .ai-key-desc { font-size:.8rem; color:var(--muted); line-height:1.65; margin-bottom:2px; }
     .ai-key-input-wrap { display:flex; margin-top:8px; }
-    .ai-key-input-wrap input { flex:1; border-radius:10px 0 0 10px; border-right:none; }
+    .ai-key-input-wrap input { flex:1; min-width:0; padding:10px 13px; background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:10px 0 0 10px; border-right:none; font-size:.85rem; outline:none; }
     .ai-key-toggle { padding:0 13px; background:#1c1c1c; border:1px solid var(--border); border-radius:0 10px 10px 0; color:#888; font-size:.78rem; cursor:pointer; white-space:nowrap; transition:color .2s; }
     .ai-key-toggle:hover { color:var(--text); }
     .ai-key-link { display:inline-block; font-size:.75rem; color:var(--primary); text-decoration:none; margin-top:9px; }
@@ -875,7 +876,7 @@
     .agent-effort-opt { display: flex; width: 100%; align-items: baseline; justify-content: space-between; gap: 10px; padding: 9px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; text-align: left; }
     .agent-effort-opt span { font-size: .72rem; font-weight: 500; color: var(--muted); }
     .agent-effort-opt.on { background: var(--primary-light); color: var(--primary); }
-    .agent-input-row textarea { flex: 1; padding: 10px 13px; border: 1px solid var(--border); border-radius: 10px; font-size: .85rem; outline: none; background: var(--card); color: var(--text); font-family: inherit; line-height: 1.5; resize: none; max-height: 116px; overflow-y: auto; }
+    .agent-input-row textarea { flex: 1; padding: 10px 13px; border: 1px solid var(--border); border-radius: 10px; font-size: .85rem; outline: none; background: var(--card); color: var(--text); font-family: inherit; line-height: 1.5; resize: none; max-height: 168px; overflow-y: auto; }
     .agent-input-row textarea:focus { border-color: var(--primary); }
     .agent-input-row button { flex: 0 0 auto; display: inline-flex; align-items: center; height: 40px; }
     .as-item { display: flex; align-items: center; gap: 8px; padding: 9px 10px; background: var(--card2); border: 1px solid var(--border); border-radius: 9px; margin-bottom: 6px; }
@@ -1028,18 +1029,12 @@
     <div id="day-todo-list"></div>
   </div>
 
-  <!-- AI 비서 (접이식) -->
-  <!-- 하루 탭의 기존 입구. 대화 화면 자체는 어느 탭에서든 열리는 시트 하나로 합쳤어요. -->
-  <div class="card ai-agent-card agent-open-row" onclick="openAgent()">
-    <div class="card-title" style="margin-bottom:0;display:inline-flex;align-items:center;gap:6px;"><i class="ai-ico" style="width:15px;height:15px;color:var(--primary);"></i>AI 비서에게 물어보기</div>
-    <span class="agent-open-hint" id="agent-open-hint"></span>
-    <i data-lucide="chevron-right" style="width:16px;height:16px;color:var(--muted);"></i>
-  </div>
+  <!-- 'AI 비서에게 물어보기' 카드는 뺐어요. 떠 있는 AI 버튼과 같은 기능이라서요 (11/29) -->
 
   <!-- ④ 타임라인 -->
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:6px;">
-      <div class="card-title" style="margin-bottom:0;">타임라인</div>
+      <div class="card-title" style="margin-bottom:0;white-space:nowrap;flex:none;">타임라인</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
         <button class="btn btn-sm btn-outline" onclick="openDayTools()" style="display:inline-flex;align-items:center;gap:4px;"><i data-lucide="copy" style="width:13px;height:13px;"></i>복사·템플릿</button>
         <button class="btn btn-sm btn-outline" onclick="toggleFreeGaps()" style="display:inline-flex;align-items:center;gap:4px;"><i data-lucide="search" style="width:13px;height:13px;"></i>빈 시간</button>
@@ -1064,7 +1059,7 @@
       <div class="sleep-field"><span>취침</span><input type="time" id="sleep-bed" onchange="setSleep()"></div>
       <i data-lucide="moon" class="sleep-arrow"></i>
       <div class="sleep-field"><span>기상</span><input type="time" id="sleep-wake" onchange="setSleep()"></div>
-      <div class="sleep-result" id="sleep-result">—</div>
+      <div class="sleep-result" id="sleep-result"></div>
     </div>
     <textarea id="day-memo" placeholder="오늘 하루를 한 줄로 남겨보세요..." style="resize:none;height:80px;width:100%;padding:11px 13px;border:1px solid var(--border);border-radius:10px;font-size:.88rem;line-height:1.6;background:#1c1c1c;color:var(--text);font-family:inherit;" oninput="onDayMemoInput()"></textarea>
     <div class="day-sub-lbl" style="margin-top:12px;">사진</div>
@@ -1101,7 +1096,7 @@
   </div>
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
-      <div class="card-title" style="margin-bottom:0;">카테고리별 비중</div>
+      <div class="card-title" style="margin-bottom:0;">분야별 비중</div>
       <div class="cat-mode-toggle">
         <button class="cat-mode-btn active" data-mode="time" onclick="setCatChartMode('time')">시간</button>
         <button class="cat-mode-btn" data-mode="count" onclick="setCatChartMode('count')">횟수</button>
@@ -1235,7 +1230,7 @@
   <!-- A: API 키 없을 때 -->
   <div id="ai-key-setup" class="card ai-key-card" style="display:none;margin-bottom:13px;">
     <div class="card-title" style="color:var(--primary);">Claude AI 연결</div>
-    <p class="ai-key-desc">API 키 입력 시 Claude AI의 습관 데이터 분석<br>키는 이 기기에만 저장되며 외부로 전송되지 않아요.</p>
+    <p class="ai-key-desc">이 탭의 AI 분석에만 쓰는 내 Anthropic 키 · AI 비서는 키 없이 사용<br>키는 이 기기에만 저장, 서버로 안 보냄</p>
     <div class="ai-key-input-wrap">
       <input id="ai-key-input" type="password" placeholder="sk-ant-api03-..." autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')saveApiKey()"/>
       <button class="ai-key-toggle" id="ai-key-toggle-btn" onclick="toggleKeyVisibility()">보기</button>
@@ -1278,7 +1273,7 @@
     <div id="time-txt" style="font-size:.8rem;color:var(--muted);margin-top:9px;line-height:1.55;"></div>
   </div>
   <div class="card">
-    <div class="card-title">실패 패턴 분석</div>
+    <div class="card-title">자주 놓치는 습관 · 요일</div>
     <div id="fail-analysis"></div>
   </div>
   <div class="card">
@@ -1521,7 +1516,7 @@
     <div class="agent-input-row">
       <!-- 생각 깊이(effort). Claude 앱의 모델 칩처럼 눌러서 고르는 방식 -->
       <div class="agent-effort-wrap">
-        <button type="button" class="agent-effort" id="agent-effort" onclick="toggleEffortMenu(event)" title="생각 깊이"></button>
+        <button type="button" class="agent-effort" id="agent-effort" onclick="toggleEffortMenu(event)" title="노력 (AI 가 얼마나 깊이 생각할지)"></button>
         <div class="agent-effort-menu" id="agent-effort-menu"></div>
       </div>
       <textarea id="agent-input" rows="1" placeholder="예: 오후에 공부 2시간 넣어줘" onkeydown="agentInputKey(event)" oninput="growAgentInput()"></textarea>
@@ -3691,7 +3686,7 @@ const FEATURES = [
 
   // 통계
   { n:'이번 달 히트맵', w:'통계', d:'날짜별로 얼마나 했는지 색으로 한눈에', k:'히트맵 달력 잔디 heatmap', go:tabThen('stats', '#heatmap') },
-  { n:'카테고리별 비중', w:'통계', d:'[시간]은 분야별 쓴 시간, [횟수]는 습관 카테고리별 횟수', k:'도넛 파이 비중 카테고리 시간 분야', go:tabThen('stats', '#cat-pie-chart') },
+  { n:'분야별 비중', w:'통계', d:'[시간]은 분야별 쓴 시간, [횟수]는 분야별 습관 체크 횟수', k:'도넛 파이 비중 카테고리 시간 분야', go:tabThen('stats', '#cat-pie-chart') },
   { n:'요일별 성공률', w:'통계', d:'무슨 요일에 무너지는지 보여줘요', k:'요일 월화수목금 무너지는날', go:tabThen('stats', '#day-analysis') },
   { n:'기분 · 수면과 습관 성공률', w:'통계 아래쪽', d:'기분이 나쁜 날, 못 잔 날 성공률이 어떻게 달라지는지', k:'상관 기분 수면 관계 correlation', go:tabThen('stats', '#tab-stats') },
 
@@ -4307,10 +4302,13 @@ function renderCategoryChart(habits){
     if(titleEl) titleEl.textContent='최근 30일 · 주간계획으로 배정한 시간';
   } else {
     const sums={};
-    habits.forEach(h=>{ const c=h.category||'기타'; sums[c]=(sums[c]||0)+Object.keys(h.checked).length; });
+    // 습관 분야(이름)별로 세고, 색은 분야 목록의 색을 써요 (예전 고정 카테고리 색 아님)
+    seedFieldsQuiet();      // 분야 목록이 아직 안 채워졌으면 채워야 색이 나와요
+    const fcol={}; allCats().forEach(c=>{ fcol[c.name]=c.color; });
+    habits.forEach(h=>{ const c=h.category||'분야 없음'; sums[c]=(sums[c]||0)+Object.keys(h.checked).length; });
     names=Object.keys(sums).filter(k=>sums[k]>0).sort((a,b)=>sums[b]-sums[a]);
     values=names.map(k=>sums[k]);
-    colors=names.map(k=>CAT_COLORS[k]||'#6b7280');
+    colors=names.map(k=>fcol[k]||'#6b7280');
     fmtVal=v=>`${v}회`;
     if(titleEl) titleEl.textContent='전체 기간 · 습관 체크 횟수';
   }
@@ -4321,14 +4319,14 @@ function renderCategoryChart(habits){
       emptyEl.style.display='block';
       emptyEl.textContent = catChartMode==='time'
         ? '하루 탭 → 이번 주 시간 배분에서 시간을 칠하면 여기에 표시돼요'
-        : '습관을 체크하면 카테고리 비중이 표시돼요';
+        : '습관을 체크하면 분야 비중이 표시돼요';
     }
     if(legendEl) legendEl.innerHTML='';
     killChart('cat');
     return;
   }
   if(emptyEl) emptyEl.style.display='none';
-  const labels=names.map(k=>catChartMode==='time' ? k : (CAT_NAME[k]||k));
+  const labels=names;
   drawChart('cat', 'cat-pie-chart', {
     type:'doughnut',
     data:{ labels, datasets:[{ data:values, backgroundColor:colors, borderWidth:0 }] },
@@ -4366,7 +4364,8 @@ function renderStats() {
     const d=new Date(); d.setDate(d.getDate()-i);
     const ds=ymd(d);
     labels.push(ds.slice(5));
-    data.push(habits.length ? Math.round(habits.filter(h=>!!h.checked[ds]).length/habits.length*100) : 0);
+    const v = habits.length ? Math.round(habits.filter(h=>!!h.checked[ds]).length/habits.length*100) : 0;
+    data.push(i===0 && v<100 ? null : v);       // 오늘은 진행 중이라 다 채우기 전엔 안 찍어요
   }
   drawChart('line', 'line-chart', {
     type:'line',
@@ -4407,7 +4406,10 @@ function renderWeekly(){
     const rate=dayCompletionRate(ds), mood=moods[ds], smin=sleepMinutes((days[ds]||{}).sleep);
     if(rate!==null){ rateSum+=rate; rateN++; }
     if(smin!==null){ sleepSum+=smin; sleepN++; }
-    rows.push({ ds, wd:WD[dt.getDay()], isToday:ds===todayStr(), rate, mood, smin });
+    // 오늘은 아직 진행 중이라, 다 채우기 전엔 평균에도 안 넣고 '진행 중'으로 보여줘요
+    const live = ds===todayStr() && rate!==null && rate<100;
+    if(live && rate!==null){ rateSum-=rate; rateN--; }
+    rows.push({ ds, wd:WD[dt.getDay()], isToday:ds===todayStr(), rate, mood, smin, live });
   }
   const avgRate=rateN?Math.round(rateSum/rateN):null;
   const avgSleep=sleepN?(sleepSum/sleepN/60):null;
@@ -4419,8 +4421,8 @@ function renderWeekly(){
     <div class="wk-head"><span></span><span></span><span>실행</span><span>기분</span><span>수면</span></div>`+
     rows.map(r=>`<div class="wk-row${r.isToday?' today':''}">
       <span class="wk-day">${r.wd}</span>
-      <div class="wk-bar-wrap"><div class="wk-bar" style="width:${r.rate||0}%;"></div></div>
-      <span class="wk-rate">${r.rate!==null?r.rate+'%':'·'}</span>
+      <div class="wk-bar-wrap"><div class="wk-bar" style="width:${r.rate||0}%;${r.live?'opacity:.4;':''}"></div></div>
+      <span class="wk-rate">${r.live?'진행 중':r.rate!==null?r.rate+'%':'·'}</span>
       <span class="wk-mood">${r.mood?`<span class="wk-mood-dot" style="background:${MOOD_DOT[r.mood]}" title="${esc(MOOD_LABEL[r.mood]||'')}"></span>`:'·'}</span>
       <span class="wk-sleep">${r.smin!==null?(r.smin/60).toFixed(1)+'h':'·'}</span>
     </div>`).join('');
@@ -4556,7 +4558,8 @@ function renderMoodChart() {
     const ds = ymd(d);
     labels.push(dayNames[d.getDay()]);
     moodData.push(moods[ds] !== undefined ? MOOD_LEVEL[moods[ds]] : null);
-    successData.push(hasHabits ? Math.round(habits.filter(h => !!h.checked[ds]).length / habits.length * 100) : null);
+    const sv = hasHabits ? Math.round(habits.filter(h => !!h.checked[ds]).length / habits.length * 100) : null;
+    successData.push(i === 0 && sv !== null && sv < 100 ? null : sv);   // 오늘은 진행 중
   }
 
   // 그라데이션은 캔버스 기능이라 Chart.js 없이도 만들 수 있어요
@@ -6795,7 +6798,8 @@ function renderSleep(){
   $('sleep-bed').value=s.bed||'';
   $('sleep-wake').value=s.wake||'';
   const min=sleepMinutes(s);
-  $('sleep-result').textContent = min===null ? '—' : `${Math.floor(min/60)}시간 ${min%60}분`;
+  // 아직 안 적었으면 비워 둬요 (예전엔 초록 막대 '—' 가 떠서 뭔지 알 수 없었어요)
+  $('sleep-result').textContent = min===null ? '' : `${Math.floor(min/60)}시간 ${min%60}분 잠`;
 }
 
 // ════════════════════════════════════════════════════════════
@@ -6840,6 +6844,7 @@ function hideAiWakeHint(){ const el = $('ai-wake-hint'); if(el) el.classList.rem
 // Gemini 를 안 부르니까 서버만 일어나면 바로 답이 와요. 그 다음에 진짜
 // 요청을 보내면 90초를 온전히 AI 몫으로 쓸 수 있습니다.
 let _aiAwake = false;
+let _aiProvider = null;     // 서버가 알려준 AI ('claude' / 'gemini'). 생각 깊이 칩은 claude 일 때만 보여요
 
 async function wakeAiServer(){
   if (_aiAwake || AI_IS_LOCAL) return { ok:true };
@@ -6850,6 +6855,7 @@ async function wakeAiServer(){
     if (!res.ok) return { ok:false, why:'status' };
     const info = await res.json().catch(()=>({}));
     _aiAwake = true;
+    if (info && info.provider) { _aiProvider = info.provider; if (typeof paintAgentEffort === 'function') paintAgentEffort(); }
     // 서버는 살아 있는데 Gemini 키가 안 꽂혀 있는 경우예요. 이건 아무리
     // 기다려도 안 풀리니까 기다리라고 하면 안 됩니다.
     if (info && info.hasKey === false) return { ok:false, why:'nokey' };
@@ -6979,7 +6985,8 @@ function setAgentMode(m){
 // 생각 깊이(effort) — low 빠르고 쌈 / medium 보통 / high 깊지만 느리고 비쌈.
 // 코칭·일반 모드처럼 사용자 정보(K.u)에 저장돼서 기기 간에도 따라와요.
 // 서버가 Claude 를 쓸 때만 의미가 있어요. (Gemini 일 땐 서버가 무시)
-const AI_EFFORTS = [['low', '빠르게'], ['medium', '보통'], ['high', '깊게 · 느림']];
+// [값, 칩 글자, 설명]. 값(low/medium/high)은 서버로 그대로 가요.
+const AI_EFFORTS = [['low', '빠르게', '빠르고 쌈'], ['medium', '보통', '조금 더 생각'], ['high', '깊게', '느리고 비쌈']];
 function agentEffort(){ const e = loadUser().aiEffort; return AI_EFFORTS.some(x => x[0] === e) ? e : 'low'; }
 function setAgentEffort(e){
   const u = loadUser(); u.aiEffort = e; saveUser(u);
@@ -6988,9 +6995,12 @@ function setAgentEffort(e){
 }
 function paintAgentEffort(){
   const cur = agentEffort();
-  $('agent-effort').textContent = cur;
-  $('agent-effort-menu').innerHTML = AI_EFFORTS.map(([k, d]) =>
-    `<button type="button" class="agent-effort-opt${k === cur ? ' on' : ''}" onclick="setAgentEffort('${k}')">${k}<span>${d}</span></button>`).join('');
+  // 생각 깊이는 Claude 일 때만 효과가 있어요. Gemini 일 땐 눌러도 아무 차이가 없으니 숨겨요.
+  $('agent-effort').style.display = _aiProvider === 'claude' ? '' : 'none';
+  // 칩만 봐도 뭔지 알게 "노력"을 앞에 붙여요 (effort = AI 가 들이는 노력 · 생각 깊이)
+  $('agent-effort').textContent = '노력 ' + (AI_EFFORTS.find(x => x[0] === cur) || AI_EFFORTS[0])[1];
+  $('agent-effort-menu').innerHTML = AI_EFFORTS.map(([k, label, d]) =>
+    `<button type="button" class="agent-effort-opt${k === cur ? ' on' : ''}" onclick="setAgentEffort('${k}')">${label}<span>${d}</span></button>`).join('');
 }
 function toggleEffortMenu(ev){
   if (ev) ev.stopPropagation();
@@ -7197,6 +7207,7 @@ function openAgent(){
   openModal('agent-modal');
   $('agent-fab').classList.add('hidden');
   paintAgentMode(); paintAgentEffort();
+  if (!_aiProvider) wakeAiServer().then(paintAgentEffort);   // 어느 AI 인지 알아야 생각 깊이 칩을 보여줄지 정해요
   renderAgentLog();
   renderAgentEmpty();
   renderAgentChips();
@@ -7317,6 +7328,27 @@ function growAgentInput(){
   t.style.height='auto';
   t.style.height=t.scrollHeight+'px';
 }
+
+// ── 키보드가 올라오면 창을 키보드 위로 ─────────────────────
+// 폰 크롬은 키보드가 올라와도 화면 크기를 안 줄이고 키보드로 덮어요. 그러면 아래에서
+// 올라오는 창의 입력칸이 키보드 뒤에 깔려서, 줄바꿈으로 칸이 커져도 안 보여요.
+// 그래서 창이 열린 동안엔 실제로 보이는 영역(visualViewport)에 창을 맞춰요.
+(() => {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const fit = () => {
+    const kb = window.innerHeight - vv.height > 80;      // 키보드가 올라온 상태
+    document.querySelectorAll('.overlay').forEach(o => {
+      if (kb && o.classList.contains('open')) {
+        o.style.top = vv.offsetTop + 'px'; o.style.height = vv.height + 'px'; o.style.bottom = 'auto';
+      } else if (o.style.height) {
+        o.style.top = ''; o.style.height = ''; o.style.bottom = '';
+      }
+    });
+  };
+  vv.addEventListener('resize', fit);
+  vv.addEventListener('scroll', fit);
+})();
 
 async function sendAgent(){
   const inp=$('agent-input'), msg=inp.value.trim();

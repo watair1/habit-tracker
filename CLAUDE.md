@@ -222,6 +222,11 @@ Copied from what ordinary apps do (user: "보통 앱들에 있는 걸 베껴"):
   first; `onCommit` runs only when undo is no longer possible (memo photos are dropped there).
 - **Habit long-press menu** (0.5s touch, or right-click): 수정 · 최소 버전 · 단계 펼치기 · 삭제. The habit row
   keeps its pencil and trash buttons; delete is also at the bottom of the edit sheet (`#m-del`).
+- While a sheet is open and the phone keyboard is up, the open overlay is fitted to `visualViewport`
+  so the sheet (and the AI input, which grows to ~6 lines) sits above the keyboard instead of under it.
+- Stats: today is still in progress, so until it is 100% it is left out of the 7-day average, shown as
+  "진행 중" in 주간 요약, and not plotted on the 2-week and mood lines (it used to show as a 0% drop).
+  분야별 비중 (count mode) groups by habit 분야 name with the 분야 colors (`''` → "분야 없음").
 - Short vibration on habit check, tapping the active tab scrolls to top, and a capture-phase keydown
   listener drops Enter while Korean IME is composing (`isComposing`/229) so no input saves half a syllable.
 Test: `test/conveniencecheck.mjs`.
@@ -259,7 +264,9 @@ The Analysis tab calls the Anthropic API directly from the browser:
 
 `server/llm.js` picks the model: `AI_PROVIDER=claude` → `server/claude.js` (Sonnet 5.5 by default,
 `AI_CLAUDE_MODEL` / `AI_CLAUDE_EFFORT`), otherwise Gemini. Claude is refused when `ALLOWED_EMAILS`
-is empty (it costs money). The AI 비서 has an effort chip (`low/medium/high`) left of its input;
+is empty (it costs money). The AI 비서 has an effort chip left of its input, labelled in Korean
+("노력 빠르게 / 보통 / 깊게" for `low/medium/high`) and shown only when the server's `GET /` says
+`provider: 'claude'` (`_aiProvider`, read by `wakeAiServer()`; with Gemini the chip would do nothing);
 the pick lives in `user.aiEffort` (synced) and goes out as `effort` on `/api/day-agent`. The
 server accepts only those three values. Env var names avoid `CLAUDE_*` because tooling sets those.
 

@@ -11,7 +11,7 @@ await ctx.route('**/*', async r => {
   const u = r.request().url();
   if (u.startsWith('file:')) return r.continue();
   if (/onrender\.com/.test(u)) {
-    if (r.request().method() === 'GET') return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"hasKey":true}' });
+    if (r.request().method() === 'GET') return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"hasKey":true,"provider":"claude"}' });
     bodies.push(JSON.parse(r.request().postData() || '{}'));
     return r.fulfill({ status: 200, contentType: 'application/json', body: '{"reply":"네","actions":[]}' });
   }
@@ -27,13 +27,14 @@ await page.waitForFunction(() => typeof window.openAgent === 'function');
 const R = []; const ok = (n, got, want) => R.push([n, JSON.stringify(got) === JSON.stringify(want), got, want]);
 
 await page.evaluate(() => openAgent());
-ok('처음엔 low', await page.textContent('#agent-effort'), 'low');
+await page.waitForFunction(() => $('agent-effort').style.display !== 'none');   // 서버가 claude 라고 알려준 뒤
+ok('처음엔 노력 빠르게(low)', await page.textContent('#agent-effort'), '노력 빠르게');
 ok('메뉴는 닫혀 있음', await page.isVisible('#agent-effort-menu'), false);
 await page.click('#agent-effort');
 ok('누르면 메뉴가 열림', await page.isVisible('#agent-effort-menu'), true);
 ok('세 가지', await page.locator('.agent-effort-opt').count(), 3);
 await page.locator('.agent-effort-opt').nth(1).click();
-ok('medium 고르면 칩이 바뀜', await page.textContent('#agent-effort'), 'medium');
+ok('보통(medium) 고르면 칩이 바뀜', await page.textContent('#agent-effort'), '노력 보통');
 ok('메뉴는 닫힘', await page.isVisible('#agent-effort-menu'), false);
 ok('저장됨 (기기 간 동기화되는 사용자 정보)', await page.evaluate(() => loadUser().aiEffort), 'medium');
 
@@ -49,7 +50,7 @@ ok('대화 요청에 effort 가 실려 감', bodies.at(-1) && bodies.at(-1).effo
 await page.reload();
 await page.waitForFunction(() => typeof window.openAgent === 'function');
 await page.evaluate(() => openAgent());
-ok('다시 열어도 medium 기억', await page.textContent('#agent-effort'), 'medium');
+ok('다시 열어도 보통 기억', await page.textContent('#agent-effort'), '노력 보통');
 ok('pageerror 없음', errs, []);
 
 for (const [n, p, g, w] of R) console.log((p ? '  ✓ ' : '  ✗ ') + n + (p ? '' : `  받음: ${JSON.stringify(g)} 기대: ${JSON.stringify(w)}`));

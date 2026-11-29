@@ -59,7 +59,7 @@ const yes = (n, cond, got) => R.push({ n, pass: !!cond, got: got || '' });
     t.dispatchEvent(new Event('input'));
     return t.getBoundingClientRect().height;
   });
-  yes('30줄이어도 높이 제한됨(≤120)', tall <= 120, Math.round(tall));
+  yes('30줄이어도 높이 제한됨(≤170, 6줄쯤)', tall <= 170, Math.round(tall));
 
   // PC: Enter = 보내기, Shift+Enter = 줄바꿈
   await page.evaluate(() => { const t = $('agent-input'); t.value = '가'; t.dispatchEvent(new Event('input')); t.focus(); });
