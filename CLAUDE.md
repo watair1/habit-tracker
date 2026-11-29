@@ -56,6 +56,14 @@ Single-file PWA (`index.html`) — all CSS, HTML, and JavaScript in one file. Ko
 - Lucide icons
 - Pretendard font
 
+**CDN scripts are pinned and integrity-checked.** Lucide is `lucide@1.72.0/dist/umd/lucide.min.js` with
+`integrity`/`crossorigin`, and Chart.js loads `chart.umd.js` (not `.min.js`, which jsDelivr minifies on the
+fly so its hash is not stable) through `loadScript(src, integrity)`. To bump a version, take the file from the
+npm tarball (`npm pack`), hash it with `openssl dgst -sha384 -binary | openssl base64 -A`, and change the
+URL in `sw.js` PRECACHE too (and the `CACHE` name). The service worker precaches with `mode: 'cors'`: an
+opaque no-cors copy can't pass an integrity check and would blank every icon. Firebase (gstatic) has no
+hash yet. Tests that serve fake library bodies must strip `integrity` (see `test/loadcheck.mjs`).
+
 **Nothing but the font and Lucide is in `<head>`, and Lucide is `defer`.** Chart.js and the
 three Firebase SDKs are fetched at the moment they are needed via `loadScript(src)` (which
 caches the promise, so a URL is only fetched once). Chart.js loads when a chart is drawn,
@@ -99,7 +107,13 @@ backup file as data URLs and `importData()` unpacks them.
 
 Each data type has a `load*()` / `save*()` pair. `save*()` calls `scheduleSync()` which debounces Firestore writes by 1.5s.
 
-`exportData()` is async because it has to read photos out of IndexedDB. Backup
+`exportData()` is async because it has to read photos out of IndexedDB. Restore goes through
+`restoreBackupData()`: only the app's own store keys (`BACKUP_KEYS`, never the API key), and any object
+key with quotes/brackets or any `id`/`…Id` value that isn't `[A-Za-z0-9_-]` is dropped, because ids and
+dates end up inside `onclick="fn('…')"`. Restored stores go through `lsSet`, so they are marked dirty and
+reach the cloud (they used to be overwritten by the next cloud load). Photos restore only from
+`data:image/…` URLs. Test: `test/restorecheck.mjs`. When putting arbitrary text into an onclick, use
+`${esc(JSON.stringify(text))}`. Backup
 payloads are `version: 2` (`{app, version, exportedAt, data, images}`); version 1
 files have no `images` key and still restore fine.
 

@@ -23,7 +23,7 @@
        목록 하나 띄우는 데 736KB 를 기다린 셈이에요. 정작 첫 화면에 필요한
        건 하나도 없고요 (Chart.js 는 통계 탭, Firebase 는 로그인할 때만 씀).
        이제 필요해지는 순간에 불러옵니다 — loadScript() 를 보세요. -->
-  <script src="https://unpkg.com/lucide@latest" defer></script>
+  <script src="https://unpkg.com/lucide@1.72.0/dist/umd/lucide.min.js" integrity="sha384-LJKEYnLhvei+XTxKjLahwKnS/kWFWfkb3n+v8n7YKWAAS3oamYHQyT4Bwch3XplL" crossorigin="anonymous" defer></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     :root {
@@ -2061,11 +2061,13 @@ function saveDayData(d) { lsSet(K.d, d); scheduleSync(); }
 // 이제 진짜 쓰는 순간에 부릅니다. 한 번 부른 건 기억해뒀다 다시 안 불러요.
 
 const _scripts = new Map();
-function loadScript(src) {
+// integrity 를 주면 받은 파일이 미리 계산한 지문과 다를 때 실행하지 않아요(CDN 이 털려도 안전).
+function loadScript(src, integrity) {
   if (_scripts.has(src)) return _scripts.get(src);
   const p = new Promise((res, rej) => {
     const el = document.createElement('script');
     el.src = src;
+    if (integrity) { el.integrity = integrity; el.crossOrigin = 'anonymous'; }
     el.async = true;
     el.onload  = () => res();
     el.onerror = () => { _scripts.delete(src); rej(new Error('불러오지 못했어요: ' + src)); };
@@ -2075,7 +2077,10 @@ function loadScript(src) {
   return p;
 }
 
-const CHART_URL = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js';
+// .min.js 는 jsDelivr 가 그때그때 줄여 만드는 파일이라 지문이 고정되지 않아요. 패키지에 들어 있는
+// chart.umd.js(이미 줄여진 판)를 지문과 함께 불러요.
+const CHART_URL = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js';
+const CHART_SRI = 'sha384-FcQlsUOd0TJjROrBxhJdUhXTUgNJQxTMcxZe6nHbaEfFL1zjQ+bq/uRoBQxb0KMo';
 const FB_SDK = [
   'https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js',
   'https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js',
@@ -2085,7 +2090,7 @@ const FB_SDK = [
 // 그래프를 그리기 직전에 부릅니다. 통계·성장·분석 탭에 들어가야 처음 불려요.
 async function ensureChart() {
   if (typeof Chart !== 'undefined') return true;
-  try { await loadScript(CHART_URL); return typeof Chart !== 'undefined'; }
+  try { await loadScript(CHART_URL, CHART_SRI); return typeof Chart !== 'undefined'; }
   catch { return false; }        // 인터넷이 없으면 그래프만 빠지고 나머지는 그대로 써요
 }
 
@@ -2766,7 +2771,7 @@ function sproutBurst(){
 
 // ── 데이터 백업 (내보내기 / 불러오기) ──────────────────────
 // API 키(K.ak)는 클라우드 동기화와 마찬가지로 백업에서 제외해요.
-const BACKUP_KEYS = ['h','u','g','n','f','t','m','md','d','tpl','wk'];
+const BACKUP_KEYS = ['h','u','g','n','f','t','m','md','d','tpl','wk','fc','rv'];
 const BACKUP_TAG = 'habit-tracker-backup';
 const BACKUP_PHOTO_WARN = 25 * 1024 * 1024;   // 사진이 이보다 많으면 담을지 물어봐요
 
@@ -2810,7 +2815,9 @@ function packImages(recs) {
 async function unpackImages(images) {
   let n = 0;
   for (const im of images || []) {
-    if (!im || !im.data) continue;
+    // 사진은 data:image 주소만 받아요. 다른 주소면 엉뚱한 곳에 요청을 보내게 돼요.
+    if (!im || typeof im.data !== 'string' || !/^data:image\/(png|jpe?g|webp|gif);base64,/.test(im.data)) continue;
+    if (!SAFE_ID.test(String(im.id || ''))) continue;
     try {
       const blob = await (await fetch(im.data)).blob();
       await imgPut({ id: im.id, blob, w: im.w, h: im.h, size: im.size || blob.size, at: im.at });
@@ -2843,6 +2850,47 @@ function downloadBlob(filename, blob) {
   URL.revokeObjectURL(url);
 }
 
+// ── 백업 복원을 안전하게 ─────────────────────────────────
+// 백업 파일은 남이 만든 것일 수도 있어요. 그대로 넣으면
+//  ① 아무 저장소 키나 덮어쓸 수 있고(API 키 칸 포함)
+//  ② id 나 날짜가 버튼의 onclick 속 따옴표 안에 그대로 들어가서, 따옴표가 섞인 값이면 코드가 실행돼요.
+// 그래서 우리 앱 저장소만 받고, id · 날짜 · 객체 키에 따옴표 같은 위험한 글자가 있으면 버립니다.
+// 그리고 복원한 저장소를 '방금 고친 것'으로 표시해야 로그인 중일 때 클라우드로 올라가요.
+// (예전엔 표시를 안 해서, 다음 클라우드 불러오기 때 복원한 게 도로 덮였어요.)
+const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+const UNSAFE_KEY = /['"<>`\\]/;
+const ID_FIELD = /^(id|[a-z]+Id)$/;
+function cleanBackupValue(v, depth = 0) {
+  if (depth > 12) return undefined;
+  if (Array.isArray(v)) return v.map(x => cleanBackupValue(x, depth + 1)).filter(x => x !== undefined);
+  if (v && typeof v === 'object') {
+    const out = {};
+    for (const [k, x] of Object.entries(v)) {
+      if (UNSAFE_KEY.test(k) || k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+      // 위험한 id 를 가진 항목은 통째로 버려요(목록에서 빠지거나, 객체에서 그 칸이 빠짐)
+      if (ID_FIELD.test(k) && x != null && x !== '' && !SAFE_ID.test(String(x))) return undefined;
+      const c = cleanBackupValue(x, depth + 1);
+      if (c !== undefined) out[k] = c;
+    }
+    return out;
+  }
+  return v;
+}
+function restoreBackupData(data) {
+  const allowed = new Set(BACKUP_KEYS.map(k => K[k]));
+  let n = 0;
+  for (const [key, raw] of Object.entries(data || {})) {
+    if (!allowed.has(key) || typeof raw !== 'string') continue;
+    let v;
+    try { v = JSON.parse(raw); } catch { continue; }
+    const clean = cleanBackupValue(v);
+    if (clean === undefined) continue;
+    lsSet(key, clean);          // lsSet 이 '고친 것'으로 표시 → 다음 동기화 때 클라우드로
+    n++;
+  }
+  return n;
+}
+
 function importData(input) {
   const file = input.files && input.files[0];
   input.value = '';                          // 같은 파일을 다시 골라도 동작하도록 초기화
@@ -2857,9 +2905,8 @@ function importData(input) {
     }
     const when = payload.exportedAt ? payload.exportedAt.slice(0, 10) : '알 수 없음';
     if (!confirm(`${when}에 만든 백업으로 되돌릴까요?\n지금 이 기기의 데이터는 덮어써집니다.`)) return;
-    Object.entries(payload.data).forEach(([key, raw]) => {
-      if (typeof raw === 'string') localStorage.setItem(key, raw);
-    });
+    const n = restoreBackupData(payload.data);
+    if (!n) { showToast('복원할 기록이 없어요'); return; }
     const restored = await unpackImages(payload.images);   // 옛날 백업엔 사진이 없어요 (그럼 0장)
     if (fbUser && fbDb) await doSync();      // 로그인 중이면 클라우드도 맞춰줌
     showToast(restored ? `복원했어요 (사진 ${restored}장). 새로고침할게요` : '복원했어요. 새로고침할게요');
@@ -6561,7 +6608,7 @@ function openFocusPicker(){
   const el = $('focus-pick-list');
   el.innerHTML = items.length
     ? items.map(it => `
-        <div class="focus-pick-row" onclick="startFocus(${JSON.stringify(it.text).replace(/"/g,'&quot;')})">
+        <div class="focus-pick-row" onclick="startFocus(${esc(JSON.stringify(it.text))})">
           <span class="focus-pick-tag${it.hl?' hl':''}">${esc(it.tag)}</span>
           <span class="focus-pick-txt">${esc(it.text)}</span>
         </div>`).join('')
@@ -6721,7 +6768,7 @@ function renderAgentChips(){
   if(weak) chips.push([`"${weak.name}" 자꾸 못 지켜요. 목표를 낮춰야 할까요?`, '안 지켜지는 습관']);
   chips.push(['오늘 일정 타이트하게 짜주세요', '일정 짜기']);
   el.innerHTML = chips.slice(0,4).map(([q,label]) =>
-    `<button class="agent-chip" onclick="askAgent(${JSON.stringify(q).replace(/"/g,'&quot;')})">${esc(label)}</button>`
+    `<button class="agent-chip" onclick="askAgent(${esc(JSON.stringify(q))})">${esc(label)}</button>`
   ).join('');
 }
 // 칩을 누르면 그 문장을 그대로 보냄

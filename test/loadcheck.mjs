@@ -2,7 +2,19 @@
 import { chromium } from 'playwright';
 import { pathToFileURL } from 'url';
 
-const APP = pathToFileURL(new URL('../index.html', import.meta.url).pathname).href;
+import { readFileSync, writeFileSync, unlinkSync } from 'fs';
+
+// 앱은 라이브러리를 지문 검사(integrity)와 함께 불러요. 여기선 내용이 가짜인 라이브러리를
+// 돌려주니까 검사에 걸려서 실행이 안 돼요. 그래서 지문만 뺀 사본을 잠깐 만들어 씁니다.
+// (지문 자체가 붙어 있는지는 맨 아래에서 원본으로 따로 확인해요)
+const SRC = new URL('../index.html', import.meta.url).pathname;
+const COPY = new URL('../.loadcheck-index.html', import.meta.url).pathname;
+const ORIGINAL = readFileSync(SRC, 'utf8');
+writeFileSync(COPY, ORIGINAL
+  .replace(/\s+integrity="[^"]*"\s+crossorigin="anonymous"/g, '')
+  .replace("if (integrity) { el.integrity = integrity; el.crossOrigin = 'anonymous'; }", ''));
+process.on('exit', () => { try { unlinkSync(COPY); } catch {} });
+const APP = pathToFileURL(COPY).href;
 const LAUNCH = process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {};
 const b = await chromium.launch(LAUNCH);
 
@@ -109,6 +121,15 @@ let bad = 0;
 for (const r of R) {
   if (!r.pass) bad++;
   console.log((r.pass ? '  ✓ ' : '  ✗ ') + r.n + (r.pass ? '' : `\n      받음: ${JSON.stringify(r.got)}`));
+}
+{
+  // 원본에는 라이브러리 버전이 고정되고 지문이 붙어 있어야 해요
+  const pinned = /unpkg\.com\/lucide@\d+\.\d+\.\d+\/[^"]+" integrity="sha384-[^"]+" crossorigin="anonymous"/.test(ORIGINAL);
+  const chart = /CHART_URL = 'https:\/\/cdn\.jsdelivr\.net\/npm\/chart\.js@\d+\.\d+\.\d+\/[^']+';\s*\nconst CHART_SRI = 'sha384-/.test(ORIGINAL);
+  for (const [n, pass] of [['아이콘 라이브러리 버전 고정 + 지문', pinned], ['Chart.js 버전 고정 + 지문', chart]]) {
+    if (!pass) bad++;
+    console.log((pass ? '  ✓ ' : '  ✗ ') + n);
+  }
 }
 console.log(bad ? `\n${bad}개 실패` : '\n전부 통과');
 await b.close();

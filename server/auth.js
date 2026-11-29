@@ -11,7 +11,10 @@
 //  통과시킵니다. 증명서는 구글이 서명한 거라 위조할 수 없어요.
 //
 //  환경변수
-//    ALLOWED_EMAILS        쓸 수 있는 구글 계정 이메일 (쉼표로 구분). 비우면 잠금 꺼짐.
+//    ALLOWED_EMAILS        쓸 수 있는 구글 계정 이메일 (쉼표로 구분).
+//                          비우면 AI 를 아무도 못 써요(예전엔 누구나 쓸 수 있었어요).
+//    AI_OPEN=1             내 컴퓨터에서 개발할 때만: 명단 없이 누구나 쓰게 열어 둠.
+//    USER_DAILY_MAX        한 사람이 하루에 부를 수 있는 횟수 (기본 150).
 //    FIREBASE_WEB_API_KEY  index.html 의 FIREBASE_CONFIG.apiKey 와 같은 값.
 //                          증명서를 확인할 때 "어느 프로젝트의 로그인인지" 알려주는 용도예요.
 // ────────────────────────────────────────────────────────────
@@ -54,7 +57,13 @@ async function lookupEmail(idToken) {
 
 export async function requireUser(req, res, next) {
   const allowed = allowedEmails();
-  if (!allowed.length) return next();            // 잠금 꺼짐 (ALLOWED_EMAILS 를 아직 안 넣음)
+  if (!allowed.length) {
+    // 명단이 비었을 때 열어 두면, 서버 주소를 아는 누구나 내 키로 AI 를 쓸 수 있어요.
+    // 그래서 기본은 닫아 두고, 개발할 때만 AI_OPEN=1 로 엽니다.
+    if (process.env.AI_OPEN === '1') return next();
+    return res.status(503).json({ error: 'AI_LOCKED',
+      message: 'AI 잠금 설정이 비어 있어서 쓸 수 없어요. 관리자에게 문의하세요.' });
+  }
 
   const m = /^Bearer\s+(.+)$/i.exec(req.get('authorization') || '');
   if (!m) {
@@ -84,5 +93,24 @@ export async function requireUser(req, res, next) {
       message: '이 계정은 AI 를 쓸 수 없어요.' });
   }
   req.userEmail = email;
+  if (!underDailyMax(email)) {
+    return res.status(429).json({ error: 'RATE_LIMIT',
+      message: '오늘 쓸 수 있는 AI 횟수를 다 썼어요. 내일 다시 써주세요.' });
+  }
   next();
+}
+
+// ── 한 사람당 하루 횟수 ──────────────────────────────────
+// 서버 전체 하루 한도만 있으면 한 사람이 다 써 버려서 친구들이 못 써요.
+// 메모리에만 세요(서버를 다시 켜면 초기화).
+const perUser = new Map();            // email → { day, n }
+function underDailyMax(email) {
+  const max = Number(process.env.USER_DAILY_MAX || 150);
+  const day = new Date().toDateString();
+  const cur = perUser.get(email);
+  const rec = cur && cur.day === day ? cur : { day, n: 0 };
+  if (rec.n >= max) return false;
+  rec.n++;
+  perUser.set(email, rec);
+  return true;
 }

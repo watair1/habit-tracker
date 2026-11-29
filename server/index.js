@@ -74,7 +74,9 @@ if (provider() === 'claude' && !allowedEmails().length) {
 }
 
 if (!allowedEmails().length) {
-  console.log('⚠️  ALLOWED_EMAILS 가 비어 있어요. 지금은 누구나 이 서버의 AI 를 쓸 수 있어요.');
+  console.log(process.env.AI_OPEN === '1'
+    ? '⚠️  AI_OPEN=1: 명단 없이 누구나 AI 를 쓸 수 있어요. 개발할 때만 쓰세요.'
+    : '⚠️  ALLOWED_EMAILS 가 비어 있어서 AI 를 아무도 못 써요. 쓸 이메일을 넣어주세요.');
 } else if (!process.env.FIREBASE_WEB_API_KEY) {
   console.log('⚠️  ALLOWED_EMAILS 는 있는데 FIREBASE_WEB_API_KEY 가 없어요. 로그인 확인이 실패합니다.');
 }

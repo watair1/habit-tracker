@@ -152,7 +152,9 @@ Render → 서비스 → **Environment** 에 아래 두 개를 넣으면 허락�
 | `FIREBASE_WEB_API_KEY` | index.html 의 `FIREBASE_CONFIG.apiKey` 와 똑같은 값 |
 
 - 넣으면 앱에서 **구글 로그인을 해야** AI 가 돼요. 로그인 안 하면 "로그인해야 쓸 수 있어요" 가 떠요.
-- `ALLOWED_EMAILS` 를 비워두면 잠금이 꺼져서 예전처럼 누구나 쓸 수 있어요.
+- `ALLOWED_EMAILS` 를 비워두면 **AI 를 아무도 못 써요** (11/29부터. 예전엔 누구나 쓸 수 있었어요).
+  내 컴퓨터에서 개발할 때만 `AI_OPEN=1` 을 넣으면 명단 없이 열려요. Render 에는 넣지 마세요.
+- 한 사람이 하루에 부를 수 있는 횟수는 `USER_DAILY_MAX` (기본 150). 한 사람이 서버 하루 한도를 다 써 버리지 않게요.
 - 친구를 추가할 땐 `ALLOWED_EMAILS` 에 이메일만 붙이면 돼요. 코드는 안 고쳐도 돼요.
 
 ## Claude(Sonnet 5.5)로 바꾸기

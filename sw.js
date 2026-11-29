@@ -13,7 +13,7 @@
 //  API 호출(AI 서버, Firebase)은 캐시하지 않아요. 오래된 답을 돌려주면
 //  안 되고, POST 요청은 Cache API 가 아예 저장하지 못합니다.
 // ────────────────────────────────────────────────────────────
-const CACHE = 'ht-v3';
+const CACHE = 'ht-v4';   // v4: 라이브러리 버전 고정 + 지문 검사. 예전 캐시(불투명 응답)를 비우려고 올림
 
 // 설치할 때 미리 받아둘 것들. 하나라도 실패해도 설치는 계속돼요.
 //
@@ -27,7 +27,7 @@ const CACHE = 'ht-v3';
 const PRECACHE = [
   './',
   './index.html',
-  'https://unpkg.com/lucide@latest',
+  'https://unpkg.com/lucide@1.72.0/dist/umd/lucide.min.js',
   'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css',
 ];
 
@@ -45,7 +45,9 @@ self.addEventListener('install', (e) => {
     caches.open(CACHE)
       // addAll 은 하나만 실패해도 전부 실패해서, 각각 따로 담아요
       .then(c => Promise.all(PRECACHE.map(u =>
-        c.add(new Request(u, { mode: 'no-cors' })).catch(() => {})
+        // 'cors' 로 받아야 해요. 앱이 라이브러리를 지문 검사(integrity)와 함께 부르는데,
+        // no-cors 로 받아 둔 불투명 응답은 그 검사를 통과할 수 없어서 아이콘이 통째로 안 떠요.
+        c.add(new Request(u, { mode: u.startsWith('http') ? 'cors' : 'same-origin' })).catch(() => {})
       )))
       .then(() => self.skipWaiting())
   );
@@ -88,10 +90,14 @@ self.addEventListener('fetch', (e) => {
 
   // 나머지(라이브러리·폰트·이미지)는 캐시 우선
   e.respondWith(
-    caches.match(req).then(hit => hit || fetch(req).then(res => {
+    caches.match(req).then(found => {
+      // cors 요청에 불투명 응답을 돌려주면 브라우저가 에러로 처리해요. 그럴 땐 새로 받아요.
+      const hit = found && !(req.mode === 'cors' && found.type === 'opaque') ? found : null;
+      return hit || fetch(req).then(res => {
       const clone = res.clone();
       caches.open(CACHE).then(c => c.put(req, clone)).catch(() => {});
       return res;
-    }).catch(() => hit))
+    }).catch(() => hit);
+    })
   );
 });
