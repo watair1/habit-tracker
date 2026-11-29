@@ -156,6 +156,20 @@ picker lives in the 성장 tab (`renderAiIconPicker()`), and `aiIconOnLevelUp()`
 opened icon and the level-up toast names it. The 핵심 (importance 3) marker on memos is not an AI
 spot and stays a Lucide sparkle. Test: `test/aiiconcheck.mjs`.
 
+## Quick Memo (펜 버튼) and App Shortcuts
+
+The pen button in the header (`#qm-btn`) opens `#quick-memo-modal` from any tab and focuses the
+textarea inside the same tap, so the phone keyboard comes up. Enter saves (Shift+Enter is a line
+break, and Enter during Korean composition is ignored), and the memo lands at the top of the 오늘 탭
+아이디어 list. Both this and the 오늘 탭 one-line input go through `throwMemo(text)`. The 아이디어
+section itself stays as it is — the pen is an extra way in, not a replacement.
+
+The runtime manifest carries two `shortcuts` (long-press the installed app icon): `?go=memo` opens the
+quick memo, `?go=today` opens 오늘. Their URLs are absolute because the manifest is a `blob:` URL.
+`openShortcut()` runs before `restoreLastTab()` and strips `?go` from the address. Home-screen
+widgets are not possible for a PWA on Android; a real widget would need a native wrapper (later, maybe).
+Test: `test/quickmemocheck.mjs`.
+
 ## Swipe Between Tabs
 
 Swiping sideways on a phone moves to the next/previous tab in tab-bar order (left swipe = next),

@@ -870,6 +870,7 @@
         <span class="user-name-hdr" id="user-name"></span>
         <button class="notif-btn" onclick="logoutUser()" title="로그아웃">OUT</button>
       </div>
+      <button class="notif-btn" id="qm-btn" onclick="openQuickMemo()" title="메모 바로 쓰기" aria-label="메모 바로 쓰기"><i data-lucide="pen-line" style="width:15px;height:15px;vertical-align:-2px;"></i></button>
       <button class="notif-btn" onclick="openSearch()" title="기능 찾기"><i data-lucide="search" style="width:15px;height:15px;vertical-align:-2px;"></i></button>
       <button class="login-btn" id="login-btn" onclick="loginWithGoogle()">로그인</button>
       <button class="notif-btn" onclick="requestNotif()" title="알림 설정">알림</button>
@@ -1716,6 +1717,19 @@
 </div>
 
 <!-- 메모 내보내기 -->
+<!-- 어느 탭에서든 펜 버튼 하나로 바로 적는 메모. 적은 건 오늘 탭 '아이디어'에 들어가요 -->
+<div class="overlay" id="quick-memo-modal" onclick="if(event.target===this)closeModal('quick-memo-modal')">
+  <div class="sheet">
+    <div class="sheet-title">메모 바로 쓰기</div>
+    <div class="fg" style="margin-bottom:0;"><textarea id="qm-input" placeholder="떠오른 생각" rows="3" style="resize:none;font-size:.95rem;line-height:1.55;" onkeydown="onQuickMemoKey(event)"></textarea></div>
+    <p class="fg-hint" style="margin:6px 0 0;">Enter 저장 · Shift+Enter 줄바꿈 · 오늘 탭 아이디어에 보관</p>
+    <div class="btn-row">
+      <button class="btn-cancel" style="flex:1;" onclick="closeModal('quick-memo-modal')">닫기</button>
+      <button class="btn" style="flex:2;" onclick="saveQuickMemo()">저장</button>
+    </div>
+  </div>
+</div>
+
 <div class="overlay" id="memo-export-modal">
   <div class="sheet">
     <div class="sheet-title">메모 내보내기</div>
@@ -2812,6 +2826,17 @@ const LASTTAB_TTL = 4 * 60 * 60 * 1000;  // 4시간
 
 function saveLastTab(name) {
   try { localStorage.setItem(K_LASTTAB, JSON.stringify({ tab: name, at: Date.now() })); } catch {}
+}
+// 앱 아이콘 바로가기(?go=memo / ?go=today)로 들어왔을 때. 처리하면 주소에서 지워서
+// 새로고침해도 또 열리지 않게 해요. 처리했으면 true.
+function openShortcut() {
+  let go;
+  try { go = new URLSearchParams(location.search).get('go'); } catch { return false; }
+  if (!go) return false;
+  try { history.replaceState(null, '', location.pathname + location.hash); } catch {}
+  if (go === 'memo') { openQuickMemo(); return true; }
+  if (go === 'today') return true;       // 오늘 탭이 처음 화면이라 그대로 두면 돼요
+  return false;
 }
 function restoreLastTab() {
   let v;
@@ -4707,8 +4732,15 @@ function deleteAppendix(idx) {
 function onQuickThrow(e) {
   if (e.key !== 'Enter') return;
   const input = e.target;
-  const text = input.value.trim();
-  if (!text) return;
+  if (!throwMemo(input.value)) return;
+  input.value = '';
+  renderMemos();
+}
+
+// 한 줄 메모를 아이디어 맨 위에 넣어요. 오늘 탭 입력칸과 펜 버튼이 같이 씁니다.
+function throwMemo(raw) {
+  const text = (raw || '').trim();
+  if (!text) return false;
   const memos = loadMemos();
   const tags = extractTags(text);
   memos.unshift({
@@ -4718,8 +4750,27 @@ function onQuickThrow(e) {
     starred: false, graduated: false, appendix: []
   });
   saveMemos(memos);
-  input.value = '';
-  renderMemos();
+  return true;
+}
+
+// ── 펜 버튼: 어느 탭에서든 바로 메모 ─────────────────────
+// 떠오른 순간부터 적기까지 걸리는 시간을 줄이려고, 누르는 그 순간 입력칸에
+// 초점을 줘요(폰은 사용자가 누른 그 처리 안에서 초점을 줘야 키보드가 올라와요).
+function openQuickMemo() {
+  openModal('quick-memo-modal');
+  const t = $('qm-input');
+  t.focus();
+}
+function onQuickMemoKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); saveQuickMemo(); }
+}
+function saveQuickMemo() {
+  const t = $('qm-input');
+  if (!throwMemo(t.value)) { t.focus(); return; }
+  t.value = '';
+  closeModal('quick-memo-modal');
+  if ($('memo-list')) renderMemos();
+  showToast('메모 저장 · 오늘 탭 아이디어');
 }
 
 function onMemoInput() {
@@ -7393,6 +7444,12 @@ function initPWA() {
     icons: [
       { src: iconUrl, sizes: '192x192', type: 'image/png', purpose: 'any' },
       { src: maskUrl, sizes: '192x192', type: 'image/png', purpose: 'maskable' }
+    ],
+    // 앱 아이콘을 꾹 누르면 뜨는 바로가기. 매니페스트가 blob: 주소라서 상대 주소가
+    // 엉뚱하게 풀리지 않게 지금 주소 기준 절대 주소로 줘요. 받는 쪽은 openShortcut().
+    shortcuts: [
+      { name: '메모 바로 쓰기', short_name: '메모', url: new URL('./?go=memo', location.href).href, icons: [{ src: iconUrl, sizes: '192x192', type: 'image/png' }] },
+      { name: '오늘 습관 체크', short_name: '오늘', url: new URL('./?go=today', location.href).href, icons: [{ src: iconUrl, sizes: '192x192', type: 'image/png' }] }
     ]
   };
   const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
@@ -7437,7 +7494,7 @@ function initPWA() {
   navApply(navStyleNow(), true);   // 탭바 모양 (레벨에 따라 열린 것)
   aiIconApply();                   // AI 아이콘 (레벨에 따라 열린 것)
   render();
-  restoreLastTab();      // 잠깐 나갔다 온 거면 보던 탭으로 되돌려놔요
+  if (!openShortcut()) restoreLastTab();      // 잠깐 나갔다 온 거면 보던 탭으로 되돌려놔요
   scheduleNotifs();
   setTimeout(checkStreakRisk, 3000);
   initPWA();
