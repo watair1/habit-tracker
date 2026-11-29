@@ -9,6 +9,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 내가 이해 못 한 것 같으면 다시 설명해주기
 - 막힐 때는 검색이나 추측 말고 솔직히 모른다고 말하기
 
+- 작업 하나가 끝날 때마다 문서 쓰기: 바뀐 동작은 이 CLAUDE.md, 결정 · 논의는 `docs/design-discussion.md`,
+  할 일 순서는 `docs/ROADMAP.md`. 코드랑 같은 커밋에 넣기
+
 ## ❌ 하지 마
 
 - 큰 리팩토링 한번에
