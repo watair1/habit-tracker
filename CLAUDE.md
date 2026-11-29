@@ -212,11 +212,13 @@ Copied from what ordinary apps do (user: "보통 앱들에 있는 걸 베껴"):
   the id in `_ovStack`; `popstate` closes the top one via `closeOverlay(id)` (which knows `agent-modal` →
   `closeAgent`, `photo-view` → `closePhotoView`). `closeModal` from code calls `history.back()` and swallows
   the resulting popstate (`_ovSkipPop`). Always open/close sheets through these, never by toggling `.open`.
-- **Undo instead of confirm**: deleting a habit, memo, goal, 실천 항목, day todo, event or template happens
-  at once and shows `#undo-bar` for 5s. `withUndo(label, storeKeys, fn, onCommit)` snapshots the stores
+  With no sheet open, back shows "한 번 더 누르면 종료" and a second back within 2s leaves the app
+  (`armExitGuard()` pushes a guard entry at startup and after each first press).
+- **Undo after delete**: deleting a habit, memo, goal, 실천 항목, day todo, event or template shows `#undo-bar`
+  for 5s. Habits and memos still ask "삭제할까요?" first (user wants both). `withUndo(label, storeKeys, fn, onCommit)` snapshots the stores
   first; `onCommit` runs only when undo is no longer possible (memo photos are dropped there).
-- **Habit long-press menu** (0.5s touch, or right-click): 수정 · 최소 버전 · 단계 펼치기 · 삭제. The trash button
-  left the habit row; delete also sits at the bottom of the edit sheet (`#m-del`).
+- **Habit long-press menu** (0.5s touch, or right-click): 수정 · 최소 버전 · 단계 펼치기 · 삭제. The habit row
+  keeps its pencil and trash buttons; delete is also at the bottom of the edit sheet (`#m-del`).
 - Short vibration on habit check, tapping the active tab scrolls to top, and a capture-phase keydown
   listener drops Enter while Korean IME is composing (`isComposing`/229) so no input saves half a syllable.
 Test: `test/conveniencecheck.mjs`.

@@ -3367,7 +3367,10 @@ function switchTab(name, btn) {
 // 뒤로가기는 창을 열 때 방문 기록을 하나 쌓아 두고, 뒤로가기(popstate)가 오면
 // 앱을 떠나는 대신 맨 위 창을 닫는 식이에요. 코드로 닫을 땐 쌓아 둔 기록도 같이 지워요.
 const _ovStack = [];
-let _ovSkipPop = 0, _ovFromPop = false;
+let _ovSkipPop = 0, _ovFromPop = false, _exitArmedAt = 0;
+// 창이 없을 때 뒤로가기는 "한 번 더 누르면 종료" → 2초 안에 또 누르면 나가요(보통 한국 앱처럼).
+// 그러려고 앱을 켤 때 기록을 하나 쌓아 둬요.
+function armExitGuard() { try { history.pushState({ htGuard: 1 }, ''); } catch {} }
 function openModal(id) {
   const el = $(id);
   if (!el.classList.contains('open')) {
@@ -3390,7 +3393,13 @@ function closeTopOverlay() {
 window.addEventListener('popstate', () => {
   if (_ovSkipPop > 0) { _ovSkipPop--; return; }
   const id = _ovStack[_ovStack.length - 1];
-  if (!id) return;
+  if (!id) {
+    if (Date.now() - _exitArmedAt < 2000) { history.back(); return; }
+    _exitArmedAt = Date.now();
+    showToast('한 번 더 누르면 종료');
+    armExitGuard();
+    return;
+  }
   _ovFromPop = true;
   try { closeOverlay(id); } finally { _ovFromPop = false; }
 });
@@ -3520,6 +3529,7 @@ function render() {
         </div>
         ${(!isDone && h.min) ? `<button class="min-btn" onclick="toggleMin(${i})" title="${esc(h.min)}">최소</button>` : ''}
         <button class="icon-btn" onclick="editHabit(${i})" aria-label="수정"><i data-lucide="pencil"></i></button>
+        <button class="icon-btn del" onclick="delHabit(${i})" aria-label="삭제"><i data-lucide="trash-2"></i></button>
       </div>`;
   }).join('');
   renderMemos();
@@ -4133,6 +4143,7 @@ function toggleMin(i) { setCheck(i, 'min'); }
 
 function delHabit(i) {
   const name = loadHabits()[i] && loadHabits()[i].name;
+  if (!confirm(`"${name}" 습관을 삭제할까요?`)) return;
   withUndo(`'${name}' 삭제`, [K.h], () => {
     const habits = loadHabits(); habits.splice(i, 1); saveHabits(habits);
   });
@@ -4141,7 +4152,7 @@ function delHabit(i) {
 }
 
 // ── 지우기 → 되돌리기 ──────────────────────────────────
-// 보통 앱처럼 "정말 지울까요?" 대신 바로 지우고, 아래에 5초 동안 '되돌리기'를 보여줘요.
+// 지운 뒤 아래에 5초 동안 '되돌리기'를 보여줘요(습관 · 메모는 "삭제할까요?"도 그대로 물어요).
 // 지우기 전 저장소를 통째로 찍어 두고, 되돌리면 그대로 다시 넣어요.
 // onCommit 은 되돌릴 수 없게 됐을 때 할 일(예: 메모 사진을 진짜로 버리기).
 let _undo = null;
@@ -5269,6 +5280,7 @@ function deleteMemoModal() {
   if (!currentMemoId) return;
   const all = loadMemos();
   const gone = all.find(x => x.id === currentMemoId);
+  if (!confirm('이 메모를 삭제할까요?')) return;
   // 사진은 되돌리기 시간이 지난 뒤에 버려요 (그 전에 버리면 되돌려도 사진이 없어요)
   withUndo('메모 삭제', [K.m], () => {
     saveMemos(loadMemos().filter(x => x.id !== gone.id));
@@ -8010,6 +8022,7 @@ function initPWA() {
   navApply(navStyleNow(), true);   // 탭바 모양 (레벨에 따라 열린 것)
   aiIconApply();                   // AI 아이콘 (레벨에 따라 열린 것)
   render();
+  armExitGuard();         // 뒤로가기 두 번이어야 나가게 (창 기록보다 먼저 쌓아요)
   if (!openShortcut()) restoreLastTab();      // 잠깐 나갔다 온 거면 보던 탭으로 되돌려놔요
   scheduleNotifs();
   setTimeout(checkStreakRisk, 3000);
