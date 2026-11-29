@@ -412,6 +412,10 @@
     .fg { margin-bottom: 13px; }
     .fg label { font-size: .75rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; display: block; text-transform: uppercase; letter-spacing: .5px; }
     .fg-hint { font-size: .72rem; line-height: 1.55; color: var(--muted); margin-top: 6px; }
+    .badge.bstep { border: 1px solid var(--primary); color: var(--primary); background: transparent; cursor: pointer; font: inherit; font-size: .66rem; font-weight: 700; }
+    .steps-box { margin-top: 8px; display: grid; gap: 4px; }
+    .step-row { display: flex; align-items: center; gap: 8px; font-size: .8rem; color: var(--text); cursor: pointer; }
+    .step-row input { width: 16px; height: 16px; accent-color: var(--primary); flex: none; }
     .fld-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
     .fld-row:last-child { border-bottom: none; }
     .fld-dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.15); cursor: pointer; flex: none; padding: 0; }
@@ -1464,7 +1468,7 @@
 <div class="reward-popup" id="reward-popup">
   <div class="rp-label">약속한 보상</div>
   <div class="rp-text" id="reward-text"></div>
-  <div class="rp-sub">오늘의 하이라이트 완료 · +15 XP</div>
+  <div class="rp-sub" id="reward-sub">오늘의 하이라이트 완료 · +15 XP</div>
 </div>
 
 <!-- AI 비서 — 어느 탭에서든 뜨는 버튼 -->
@@ -1600,7 +1604,7 @@
       </select>
       <div id="m-freq-weekly" style="display:none;align-items:center;gap:8px;margin-top:9px;">
         <span style="font-size:.8rem;color:var(--muted);">일주일에</span>
-        <input id="m-freq-times" type="number" min="1" max="7" value="3" style="width:66px;"/>
+        <input id="m-freq-times" type="number" min="1" max="7" value="3" style="width:66px;" oninput="paintFreqHint()"/>
         <span style="font-size:.8rem;color:var(--muted);">회</span>
       </div>
       <div id="m-freq-days" style="display:none;gap:5px;margin-top:9px;">
@@ -1612,6 +1616,7 @@
         <button type="button" class="wd-btn" data-d="5" onclick="toggleFreqDay(5)">금</button>
         <button type="button" class="wd-btn" data-d="6" onclick="toggleFreqDay(6)">토</button>
       </div>
+      <p class="fg-hint" id="m-freq-hint" style="margin-top:6px;"></p>
     </div>
     <div class="fg"><label>실행 시간대</label>
       <select id="m-time">
@@ -1626,6 +1631,14 @@
     <div class="fg"><label>바쁜 날엔 이거라도 <span style="color:var(--muted);font-weight:400;">(선택)</span></label>
       <input id="m-min" placeholder="예: 스쿼트 10개" maxlength="30"/>
       <p class="fg-hint">못 할 것 같은 날의 최소 버전 · 이것만 해도 연속 유지</p>
+    </div>
+    <div class="fg"><label>작게 쪼개기 <span style="color:var(--muted);font-weight:400;">(선택)</span></label>
+      <textarea id="m-steps" rows="3" placeholder="한 줄에 한 단계&#10;예: 운동복 입기&#10;현관 나가기&#10;10분 걷기" style="resize:none;line-height:1.5;"></textarea>
+      <p class="fg-hint">작은 단계일수록 시작이 쉬움 · 다 체크하면 습관 완료</p>
+    </div>
+    <div class="fg"><label>다 하면 나한테 줄 보상 <span style="color:var(--muted);font-weight:400;">(선택)</span></label>
+      <input id="m-reward" placeholder="예: 좋아하는 영상 한 편" maxlength="30"/>
+      <p class="fg-hint">완료하면 약속한 보상 알림</p>
     </div>
     <div class="btn-row">
       <button class="btn-cancel" onclick="closeModal('add-modal')">취소</button>
@@ -3331,6 +3344,8 @@ function openAddModal() {
   $('m-min').value = '';                  // 수정 모드에서 남은 값이 딸려오지 않게
   writeFreq(null);                        // 새 습관은 '매일'로 시작
   fillFieldSelect(fieldNames()[0] || '');
+  $('m-steps').value = ''; $('m-reward').value = '';
+  paintFreqHint();
   openModal('add-modal');
   setTimeout(() => $('m-name').focus(), 80);
 }
@@ -3425,7 +3440,10 @@ function render() {
             <span class="badge br"><i data-lucide="check-circle-2" style="width:11px;height:11px;vertical-align:-1px;"></i> ${r}%</span>
             <span class="badge bf">${esc(freqLabel(h))}</span>
             <span class="badge bt">${esc(h.timeSlot||'자유')}</span>
+            ${(h.steps||[]).length && !isDone ? `<button class="badge bstep" onclick="toggleStepsOpen('${h.id}')">단계 ${((h.stepsDone||{})[today]||[]).length}/${h.steps.length}</button>` : ''}
+            ${h.reward && !isDone ? `<span class="badge bf" title="보상"><i data-lucide="gift" style="width:11px;height:11px;vertical-align:-1px;"></i> ${esc(h.reward)}</span>` : ''}
           </div>
+          ${!isDone ? stepsHtml(h, i, today) : ''}
         </div>
         ${(!isDone && h.min) ? `<button class="min-btn" onclick="toggleMin(${i})" title="${esc(h.min)}">최소</button>` : ''}
         <button class="icon-btn" onclick="editHabit(${i})"><i data-lucide="pencil"></i></button>
@@ -3823,6 +3841,70 @@ function onFreqChange() {
   const t = $('m-freq').value;
   $('m-freq-weekly').style.display = t === 'weekly' ? 'flex' : 'none';
   $('m-freq-days').style.display   = t === 'days'   ? 'flex' : 'none';
+  paintFreqHint();
+}
+
+// ── 현실적인 목표 안내 ─────────────────────────────────
+// 성공할 수 있다고 믿을수록 시작해요(기대-가치 이론의 '기대'). 그래서 빈도를 고를 때
+// 실제 기록으로 "지금 이 정도 하고 있음"을 보여주고, 너무 높으면 낮춰 잡기를 권해요.
+// 지어낸 숫자는 안 써요: 기록이 2주 안 되면 평균만 보여줘요.
+function recentPerWeek(h) {             // 최근 4주(오늘 빼고) 주당 평균 횟수
+  const t = todayStr(); let n = 0;
+  for (let i = 1; i <= 28; i++) if (h.checked[addDaysStr(t, -i)]) n++;
+  return n / 4;
+}
+function paintFreqHint() {
+  const el = $('m-freq-hint'); if (!el) return;
+  const habits = loadHabits();
+  const h = editingHabitIdx >= 0 ? habits[editingHabitIdx] : null;
+  const type = $('m-freq').value;
+  const want = type === 'daily' ? 7 : type === 'weekly' ? Math.max(1, Math.min(7, +$('m-freq-times').value || 3)) : (_freqDays.length || 7);
+  const age = h ? Math.round((parseYmd(todayStr()) - parseYmd(h.createdAt || todayStr())) / 86400000) : 0;
+  if (!h || age < 14) {
+    const others = habits.filter(x => x !== h && Object.keys(x.checked || {}).length >= 5);
+    el.textContent = others.length
+      ? `다른 습관 평균 성공률 ${Math.round(others.reduce((a, x) => a + successRate(x), 0) / others.length)}% · 처음엔 낮게 시작해도 충분`
+      : '처음엔 낮게 시작해도 충분';
+    return;
+  }
+  const per = recentPerWeek(h), rate = successRate(h);
+  const real = Math.max(1, Math.min(7, Math.round(per + 0.5)));    // 지금보다 조금만 위
+  el.textContent = want > real + 1
+    ? `지금 성공률 ${rate}% · 최근 주 ${per.toFixed(1)}회 · 주 ${real}회부터가 현실적`
+    : `지금 성공률 ${rate}% · 최근 주 ${per.toFixed(1)}회 · 해낼 만한 목표`;
+}
+
+// ── 습관 쪼개기 (하위 단계) ──────────────────────────────
+// 일을 작게 나누면 하나 끝내기가 쉬워져요. h.steps = ['단계', ...],
+// h.stepsDone[date] = [끝낸 단계 번호]. 다 체크하면 습관이 완료돼요.
+let _openSteps = new Set();
+function readSteps() {
+  return $('m-steps').value.split('\n').map(x => x.trim().slice(0, 30)).filter(Boolean).slice(0, 8);
+}
+function stepsHtml(h, i, today) {
+  const steps = h.steps || [];
+  if (!steps.length || !_openSteps.has(h.id)) return '';
+  const done = (h.stepsDone || {})[today] || [];
+  return `<div class="steps-box">` + steps.map((st, k) => `
+    <label class="step-row"><input type="checkbox" ${done.includes(k) ? 'checked' : ''} onchange="toggleStep(${i}, ${k})"/><span>${esc(st)}</span></label>`).join('') + `</div>`;
+}
+function toggleStepsOpen(id) { _openSteps.has(id) ? _openSteps.delete(id) : _openSteps.add(id); render(); }
+function toggleStep(i, k) {
+  const habits = loadHabits(), h = habits[i], t = todayStr();
+  if (!h || !(h.steps || [])[k]) return;
+  h.stepsDone = h.stepsDone || {};
+  const cur = new Set(h.stepsDone[t] || []);
+  cur.has(k) ? cur.delete(k) : cur.add(k);
+  h.stepsDone[t] = [...cur].sort((a, b) => a - b);
+  // 지난 날 단계 기록은 오늘 것만 남겨요(쌓이면 저장 공간만 먹음)
+  Object.keys(h.stepsDone).forEach(d => { if (d !== t) delete h.stepsDone[d]; });
+  saveHabits(habits);
+  if (cur.size === h.steps.length && h.checked[t] !== true) {
+    _openSteps.delete(h.id);
+    setCheck(i, true);           // XP · 보상 · 보너스는 일반 체크와 똑같이
+    return;
+  }
+  render();
 }
 function toggleFreqDay(d) {
   _freqDays = _freqDays.includes(d) ? _freqDays.filter(x => x !== d) : [..._freqDays, d];
@@ -3858,6 +3940,9 @@ function addHabit() {
     const cat = readFieldPick(); if (cat === null) return;
     h.name = name; h.category = cat; h.timeSlot = $('m-time').value; h.freq = readFreq();
     h.min = $('m-min').value.trim();
+    h.steps = readSteps(); h.reward = $('m-reward').value.trim();
+    if (!h.steps.length) delete h.steps;
+    if (!h.reward) delete h.reward;
     saveHabits(habits);
     editingHabitIdx = -1;
     $('add-modal-title').textContent = '습관 추가';
@@ -3867,7 +3952,8 @@ function addHabit() {
     return;
   }
   const cat = readFieldPick(); if (cat === null) return;
-  habits.push({ id: uid(), name, createdAt: todayStr(), checked: {}, category: cat, timeSlot: $('m-time').value, freq: readFreq(), min: $('m-min').value.trim() });
+  habits.push({ id: uid(), name, createdAt: todayStr(), checked: {}, category: cat, timeSlot: $('m-time').value, freq: readFreq(), min: $('m-min').value.trim(),
+    ...(readSteps().length ? { steps: readSteps() } : {}), ...($('m-reward').value.trim() ? { reward: $('m-reward').value.trim() } : {}) });
   saveHabits(habits);
   $('m-name').value = ''; $('m-min').value = ''; $('new-habit').value = '';
   closeModal('add-modal');
@@ -3884,9 +3970,12 @@ function editHabit(i) {
   $('add-modal-btn').textContent = '저장하기';
   $('m-name').value = h.name;
   fillFieldSelect(h.category || '');
+  $('m-steps').value = (h.steps || []).join('\n');
+  $('m-reward').value = h.reward || '';
   $('m-time').value = h.timeSlot || '자유';
   $('m-min').value = h.min || '';
   writeFreq(h);
+  paintFreqHint();
   openModal('add-modal');
   setTimeout(() => $('m-name').focus(), 80);
 }
@@ -3960,6 +4049,7 @@ function setCheck(i, want) {
   saveHabits(habits);
   awardAllDoneBonus(habits, today);
   if (want === 'min') showToast('최소 버전 완료 — 연속 기록은 안 끊겨요');
+  else if (h.reward) showRewardPopup(h.reward, `${h.name} 완료`);
   checkAchs();
   render();
 }
@@ -6044,9 +6134,10 @@ function toggleHighlightDone(){
   renderHighlight(); renderDayRate();
   if(typeof lucide!=='undefined') lucide.createIcons();
 }
-function showRewardPopup(reward){
+function showRewardPopup(reward, sub){
   const el=$('reward-popup');
   $('reward-text').textContent = reward;
+  $('reward-sub').textContent = sub || '오늘의 하이라이트 완료 · +15 XP';
   el.classList.add('show');
   sproutBurst();
   setTimeout(()=>el.classList.remove('show'), 4200);

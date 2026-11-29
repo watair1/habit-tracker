@@ -133,6 +133,14 @@ creates one when the user picks "＋ 새 분야". Deleting a 분야 (`delWeekCat
 habits' `category`), tap the dot to cycle color, add, and delete with a two-tap confirm. The app sends `fields` to `/api/day-agent` and `/api/goal-to-habits`, and the server
 (`fieldList` / `pickField` in `server/routes/ai.js`) only accepts those names. Test: `test/fieldcheck.mjs`. `checked[date]` is `true` (완료) or `'min'` (최소 버전만). Both count as done everywhere, so never compare with `=== true`; use truthiness. `min` is the optional "바쁜 날엔 이거라도" text.
 
+Motivation fields (Expectancy-Value): `steps` (optional, ≤8 short strings) with `stepsDone[today]` (indices;
+only today's entry is kept) — checking the last step calls `setCheck(i, true)`, so XP/bonus/reward behave like
+a normal check. `reward` (optional) pops `showRewardPopup(reward, '<name> 완료')` when the habit is completed
+from the 오늘 tab. In the habit modal `paintFreqHint()` shows the real success rate and last-4-weeks
+weekly average, and suggests a lower frequency when the pick is more than one above it (habits younger
+than 14 days get the other habits' average instead). Goal-tab 실천 항목 (`K.t`) take an optional `due`
+(`YYYY-MM-DD`; default pick is 오늘 안에) and are listed undone-first by due date. Test: `test/motivationcheck.mjs`.
+
 `at[date]` is the time of day the habit was checked, `'HH:MM'` in local time. `stampCheck(h, date)`
 writes it only when `date` is today (a past date checked later has no real time), keeps the first
 time when 최소 is upgraded to 완료, and `unstampCheck(h, date)` clears it on uncheck. Every check and
