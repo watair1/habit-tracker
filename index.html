@@ -2925,10 +2925,9 @@ function playLevelUp(beforeInfo, afterInfo, note, unlocked) {
 // ④ 쉬는 날 패스: 레벨이 하나 오를 때마다 1개(최대 5개). 앱이 알아서 쓰지 않고 사용자가 골라서 써요.
 //    최근 3일 안에 놓친 날 하나를 '쉬는 날'(h.rest[date])로 바꿔요. 연속 기록은 안 끊기고,
 //    그날 XP 는 없고, 성공률에선 빠져요. 매일 · 특정 요일 습관만 (주 N회는 날짜가 원래 자유라서).
-// ② AI 하루 횟수: Lv.1 10번, 레벨마다 +5. 서버의 사람당 150번은 안전장치로 그대로.
-//    노력은 '보통' Lv.3, '깊게' Lv.5 에 열려요.
+// ② 노력은 '보통' Lv.3, '깊게' Lv.5 에 열려요. AI 하루 횟수는 레벨과 상관없음 (서버의 사람당 150번만).
+//    레벨로 AI 횟수를 묶으면 AI 더 쓰려고 쉬운 습관을 늘리는 꼼수가 생겨서 뺐어요 (사용자, 11/26 · 11/30).
 const REST_MAX = 5;
-const aiDailyLimit = lv => 10 + 5 * (lv - 1);
 const EFFORT_LV = { low: 1, medium: 3, high: 5 };
 function restPasses() { return loadUser().restPass || 0; }
 function grantLevelRewards(lv, u) {          // 그 레벨에 도착했을 때 받는 것 (u 를 고쳐서 돌려줌)
@@ -2936,7 +2935,6 @@ function grantLevelRewards(lv, u) {          // 그 레벨에 도착했을 때 �
   const before = u.restPass || 0;
   u.restPass = Math.min(REST_MAX, before + 1);
   got.push({ kind: '쉬는 날 패스', name: u.restPass > before ? `+1 (지금 ${u.restPass}개)` : `가득 참 (${REST_MAX}개)`, desc: '하루 놓쳐도 연속 기록이 안 끊기게' });
-  got.push({ kind: 'AI', name: `하루 ${aiDailyLimit(lv - 1)}번 → ${aiDailyLimit(lv)}번` });
   if (lv === EFFORT_LV.medium) got.push({ kind: '노력', name: "'보통'", desc: 'AI 가 조금 더 생각' });
   if (lv === EFFORT_LV.high) got.push({ kind: '노력', name: "'깊게'", desc: 'AI 가 깊이 생각 (느림)' });
   return got;
@@ -2969,18 +2967,11 @@ function useRestPass(i) {
   showToast(`'${h.name}' ${parseYmd(d).getMonth() + 1}/${parseYmd(d).getDate()} 쉬는 날 · 패스 ${u.restPass}개 남음`);
   render();
 }
-// AI 를 오늘 몇 번 불렀는지 (사용자 정보에 같이 저장 → 기기끼리 따라감)
-function aiUsedToday() { const a = loadUser().aiUse; return a && a.d === todayStr() ? a.n : 0; }
-function countAiUse() {
-  const u = loadUser(), t = todayStr();
-  u.aiUse = u.aiUse && u.aiUse.d === t ? { d: t, n: u.aiUse.n + 1 } : { d: t, n: 1 };
-  saveUser(u);
-}
 
 // ── 레벨업 화면 (토스처럼 화면 전체) ───────────────────────
 // 맨 위 상징 자리는 아직 비어 있어요(앱 상징은 디자인 때 정하기로, 11/30). 지금은 빛나는 동그라미.
 // 새로 열린 것은 카드로 하나씩 올라오고, 없으면 다음 레벨에서 열리는 걸 미리 보여줘요.
-// 4단계(쉬는 날 패스 · AI 한도 · 새 기능)가 생기면 unlocked 에 같이 넣으면 돼요.
+// 4단계(쉬는 날 패스 · 새 기능)가 생기면 unlocked 에 같이 넣으면 돼요.
 function nextUnlock(lv) {
   const cands = [
     ...NAV_STYLES.map(x => ({ lv: x.lv, kind: '탭바', name: x.name })),
@@ -7280,9 +7271,6 @@ async function aiIdToken(){
 }
 
 async function aiCall(path, body){
-  // 레벨별 하루 AI 횟수 (분석 탭은 내 키라서 여기 안 거침)
-  const lvNow = lvInfo(loadUser().xp).lv, cap = aiDailyLimit(lvNow);
-  if (aiUsedToday() >= cap) throw { message: `오늘 AI ${cap}번 다 씀 · 레벨이 오르면 하루 횟수가 늘어나요` };
   if(_aiPending === 0){
     clearTimeout(_aiHintTimer);
     _aiHintTimer = setTimeout(showAiWakeHint, AI_HINT_DELAY);
@@ -7317,7 +7305,6 @@ async function aiCall(path, body){
       }
       let data={}; try { data=await res.json(); } catch(e){}
       if(!res.ok || data.error) throw { message: data.message || 'AI 요청에 실패했어요. 잠시 후 다시 시도해주세요.' };
-      countAiUse();          // 답을 받은 것만 세요 (실패 · 서버 깨우는 중은 안 셈)
       return data;
     } finally { if(killer) clearTimeout(killer); }
   } finally {

@@ -1,4 +1,4 @@
-// 레벨로 열리는 것 — 쉬는 날 패스 · AI 하루 횟수 · 노력 잠금 · 레벨업 화면에 표시
+// 레벨로 열리는 것 — 쉬는 날 패스 · 노력 잠금 (AI 횟수는 레벨로 안 막음) · 레벨업 화면에 표시
 import { chromium } from 'playwright';
 import { pathToFileURL } from 'url';
 
@@ -60,32 +60,30 @@ async function open(seed) {
   await p.evaluate(() => { const u = loadUser(); u.restPass = 0; saveUser(u); useRestPass(0); });
   yes('패스 없으면 안내', (await p.textContent('#toast')).includes('패스가 없어요'));
 
-  // 레벨업하면 패스 +1, AI 횟수 늘어남, 레벨업 화면에 같이 나옴
+  // 레벨업하면 패스 +1, 레벨업 화면에 같이 나옴
   await p.evaluate(() => { const u = loadUser(); u.xp = 495; saveUser(u); addXP(10); });   // Lv.3 → Lv.4
   ok('레벨업하면 패스 +1', await p.evaluate(() => loadUser().restPass), 1);
   await p.waitForTimeout(3500);
   const list = await p.textContent('#lvs-list');
   yes('레벨업 화면에 쉬는 날 패스', list.includes('쉬는 날 패스') && list.includes('+1'), list);
-  yes('레벨업 화면에 AI 횟수', list.includes('하루 20번 → 25번'), list);
+  yes('레벨업 화면에 AI 횟수 줄 없음', !/\d+번 →/.test(list), list);
   await p.evaluate(() => { const u = loadUser(); u.restPass = 5; u.xp = 895; saveUser(u); addXP(10); });
   ok('최대 5개', await p.evaluate(() => loadUser().restPass), 5);
 }
 
-// ── AI 하루 횟수 · 노력 잠금 ─────────────────────────────
+// ── AI 는 레벨로 안 막음 · 노력 잠금 ─────────────────────
 {
   const p = await open(() => {
     localStorage.setItem('ht_user_v2', JSON.stringify({ xp: 0, achievements: [], totalChecks: 0, xpVer: 2, aiEffort: 'high' }));
   });
-  ok('Lv.1 은 하루 10번', await p.evaluate(() => aiDailyLimit(lvInfo(loadUser().xp).lv)), 10);
+  ok('레벨별 AI 횟수 함수 없음', await p.evaluate(() => typeof aiDailyLimit), 'undefined');
   ok('Lv.1 에선 깊게가 안 열려 빠르게로', await p.evaluate(() => agentEffort()), 'low');
   await p.evaluate(() => { setAgentEffort('high'); });
   yes('잠긴 건 못 고름', (await p.textContent('#toast')).includes('Lv.5에서 열려요'));
   const before = aiHits;
   const res = await p.evaluate(async () => { const out = []; for (let i = 0; i < 12; i++) { try { await aiCall('/api/day-agent', { message: 'x' }); out.push('ok'); } catch (e) { out.push(e.message); } } return out; });
-  ok('10번까지 됨', res.filter(x => x === 'ok').length, 10);
-  yes('11번째부터 막힘', /오늘 AI 10번 다 씀/.test(res[10]), res[10]);
-  ok('막힌 건 서버에 안 감', aiHits - before, 10);
-  ok('오늘 쓴 횟수', await p.evaluate(() => aiUsedToday()), 10);
+  ok('Lv.1 도 12번 다 됨 (앱에서 안 막음)', res.filter(x => x === 'ok').length, 12);
+  ok('12번 다 서버에 감', aiHits - before, 12);
   await p.evaluate(() => { const u = loadUser(); u.xp = 900; saveUser(u); });   // Lv.5
   ok('Lv.5 는 깊게 열림', await p.evaluate(() => { setAgentEffort('high'); return agentEffort(); }), 'high');
 }
