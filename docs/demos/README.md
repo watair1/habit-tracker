@@ -13,6 +13,7 @@ claude.ai 아티팩트로 올렸던 데모 페이지의 원본이에요. 작업 
 | `agent-build-loading.html` | 조립 로딩 | https://claude.ai/artifact/DVS2GPg1yyYhkdwnSkPmY1 |
 | `my-feature.html` | 나만의 기능: AI한테 말하면 맞춤 기능 카드를 내 화면에만 붙임 (블록 조립) | https://claude.ai/artifact/Pru2ykXaRcWLztBMDSjDFi |
 | `my-feature-b.html` | 나만의 기능 B: AI가 코드를 직접 짜서 격리 상자에서 실행 (claude.ai 의 AI 사용) | https://claude.ai/artifact/2w8SFWC77J6coSujWWodAg |
+| `skeleton-today.html` | 오늘 탭이 버벅일 때 실루엣으로 먼저 표시, 로딩 방식 7가지 후보 (11/30 사용자 아이디어) | https://claude.ai/artifact/QHTatzWYxPdvQq7ucwZh7V |
 | `sunset-print.html` | 노을 3안 판화: 색면 · 동네 실루엣 · 색판 교체 | https://claude.ai/artifact/DsvbjM4TVQkskVUcw6drLn |
 | `themes.html` | 테마 6개 · 1안 카드형 / 2안 풍경형 | https://claude.ai/artifact/Vo1zAhV4co89dxTiqkCWsm |
 | `neural-weave-4.html` | Neural Weave 4차: 일반 신경망 모양, 점 크기 같고 안 움직임, 2D/3D(끌어서 회전), 한 번에 한 갈래씩 순서대로 — **보류** (11/26 "나중에 하자") | https://claude.ai/artifact/VXwUD8MFYz1wb6y2ZcovYB |
