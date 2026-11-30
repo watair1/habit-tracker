@@ -275,6 +275,17 @@ XP rules (user, 11/29 — counted, not per-item, so making more habits/goals/tod
   after `loadFromCloud()` it runs again normally if the cloud brought back an old-rules user. 집중 XP can't be
   recounted (not stored). Tests that seed `ht_user_v2` should include `xpVer: 2`. Test: `test/xp2check.mjs`.
 
+Level rewards (XP 이득, user 11/29–30), granted per level gained by `grantLevelRewards(lv, u)` and shown on the
+level-up screen: a **쉬는 날 패스** (+1 per level, max `REST_MAX` 5, `user.restPass`), a higher **daily AI cap**
+(`aiDailyLimit(lv)` = 10 + 5×(lv−1), counted in `user.aiUse {d, n}` only for successful `aiCall` replies; the
+server's 150/person stays as a backstop; the analysis tab's own-key calls don't count), and **노력** unlocks
+(`EFFORT_LV`: 보통 Lv.3, 깊게 Lv.5 — `agentEffort()` falls back if the pick is locked, the menu shows locked ones).
+A pass is spent by the user, never automatically: `useRestPass(i)` turns the latest missed due day in the last 3
+days (`restableDay(h)`, not for 주 N회 habits) into `h.rest[date]`. In `habitPeriodsDetailed` a rest day counts as
+done (so the streak isn't broken) but carries `rest: true`: `successRate` leaves it out, and `streakCount` /
+`maxStreak` skip it (it doesn't add to the number). No XP for rest days. Buttons: the recovery card and the habit
+long-press menu. `recalcXPv2` gives existing users `min(5, lv-1)` passes. Test: `test/rewardcheck.mjs`.
+
 Achievements defined in `ACHS` array; each has an `ok(habits, user)` predicate checked after every state change via `checkAchs()`.
 
 ## Claude AI Analysis

@@ -21,6 +21,8 @@ await ctx.route('**/*', async r => {
 });
 const page = await ctx.newPage();
 const errs = []; page.on('pageerror', e => errs.push(e.message));
+// 노력은 레벨로 열려요(보통 Lv.3, 깊게 Lv.5). 여기선 다 열린 Lv.5 로 시작
+await page.addInitScript(() => { if (!localStorage.getItem('ht_user_v2')) localStorage.setItem('ht_user_v2', JSON.stringify({ xp: 900, achievements: [], totalChecks: 0, xpVer: 2 })); });
 await page.goto(APP);
 await page.waitForFunction(() => typeof window.openAgent === 'function');
 
