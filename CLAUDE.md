@@ -254,8 +254,13 @@ else screen center) to the 오늘 tab level bar (`#today-lv`, `renderTodayLevel(
 screen, the header badge; flights are queued so several awards play one after another. On arrival the bar
 fills (CSS width transition) and, if the level went up, `playLevelUp(before, after, note)` shows a centered
 card whose bar fills to 100% ("지잉"), then pops the new level and refills to the new percent; it closes
-itself after ~3s or on tap. `prefers-reduced-motion` skips both animations. Tapping the 오늘 level bar opens
-the 성장 tab. The 토스-style level-up screen is a later step.
+itself after ~2.3s or on tap and hands over to `openLevelScreen(info, unlocked)` — a full-screen sheet
+(`#lvscreen`, an `.overlay` opened with `openModal`, so the back button closes it): a symbol slot (a glowing
+placeholder ball until the app symbol is chosen at design time), the level, real totals (days · checks),
+"새로 열린 것" cards (everything unlocked across all levels gained in that award; `addXP` collects them), or
+"다음에 열리는 것" (`nextUnlock(lv)`) when nothing opened, XP to next level, and a full-width 확인. It never
+closes itself. `prefers-reduced-motion` skips the animations and opens the screen directly. Step 4 rewards
+(쉬는 날 패스 · AI 한도 · 새 기능) should be pushed into `unlocked`. Tapping the 오늘 level bar opens the 성장 tab.
 
 XP rules (user, 11/29 — counted, not per-item, so making more habits/goals/todos is not a farm):
 - Habits: a day is worth `DAY_HABIT_XP` 40 split across the habits that existed that day (`habitShareXP`);

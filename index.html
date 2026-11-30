@@ -494,6 +494,35 @@
     .lvup.done .lvup-bar { animation: lvFlash .6s ease; }
     @keyframes lvFlash { 0% { box-shadow: 0 0 0 0 rgba(179,240,0,.8); } 100% { box-shadow: 0 0 0 18px rgba(179,240,0,0); } }
     .lvup-note { margin-top: 12px; font-size: .8rem; color: var(--muted); min-height: 1em; }
+    /* 레벨업 화면 (화면 전체) */
+    .overlay.lvscreen { align-items: stretch; background: #080808; backdrop-filter: none; -webkit-backdrop-filter: none; z-index: 1003; }
+    .lvs-in { width: 100%; max-width: 500px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; text-align: center;
+      padding: calc(48px + env(safe-area-inset-top)) 22px calc(22px + env(safe-area-inset-bottom)); overflow-y: auto; }
+    .lvs-sym { width: 132px; height: 132px; margin: 8px 0 22px; display: grid; place-items: center; }
+    .lvs-sym span { width: 96px; height: 96px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #efffb0, var(--primary) 45%, #5f8500 100%);
+      box-shadow: 0 0 60px rgba(179,240,0,.35); transform: scale(.4); opacity: 0; }
+    .lvscreen.show .lvs-sym span { animation: lvsSym .7s cubic-bezier(.3,1.5,.5,1) forwards, lvsBreath 2.6s ease-in-out .8s infinite; }
+    @keyframes lvsSym { to { transform: scale(1); opacity: 1; } }
+    @keyframes lvsBreath { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+    .lvs-k { font-size: .72rem; font-weight: 800; letter-spacing: .25em; color: var(--primary); }
+    .lvs-title { font-size: 2.1rem; font-weight: 900; color: #fff; margin: 6px 0 6px; }
+    .lvs-sub { font-size: .85rem; color: var(--muted); margin-bottom: 26px; }
+    .lvs-k, .lvs-title, .lvs-sub { opacity: 0; transform: translateY(10px); }
+    .lvscreen.show .lvs-k, .lvscreen.show .lvs-title, .lvscreen.show .lvs-sub { animation: lvsUp .45s ease forwards; }
+    .lvscreen.show .lvs-title { animation-delay: .1s; } .lvscreen.show .lvs-sub { animation-delay: .2s; }
+    .lvs-list { width: 100%; display: grid; gap: 8px; text-align: left; }
+    .lvs-h { font-size: .74rem; color: var(--muted); font-weight: 700; margin-bottom: 2px; }
+    .lvs-item { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; row-gap: 2px; align-items: baseline; background: #141414; border: 1px solid #262626;
+      border-radius: 14px; padding: 13px 15px; opacity: 0; transform: translateY(14px); }
+    .lvscreen.show .lvs-item { animation: lvsUp .45s ease forwards; }
+    .lvs-item b { font-size: .72rem; color: var(--primary); }
+    .lvs-item span { font-size: .95rem; font-weight: 700; color: var(--text); }
+    .lvs-item small { grid-column: 2; font-size: .74rem; color: var(--muted); }
+    @keyframes lvsUp { to { opacity: 1; transform: none; } }
+    .lvs-next { margin-top: 18px; font-size: .76rem; color: var(--muted); }
+    .lvs-ok { margin-top: auto; width: 100%; height: 54px; border: none; border-radius: 16px; background: var(--primary); color: #000; font: inherit; font-size: 1rem; font-weight: 800; cursor: pointer; }
+    .lvs-in > .lvs-next { margin-bottom: 24px; }
+    @media (prefers-reduced-motion: reduce) { .lvs-k, .lvs-title, .lvs-sub, .lvs-item, .lvs-sym span { opacity: 1 !important; transform: none !important; animation: none !important; } }
     @keyframes floatUp { 0%{opacity:1;transform:translateY(0)} 100%{opacity:0;transform:translateY(-55px)} }
 
     /* EMPTY */
@@ -2779,15 +2808,20 @@ function addXP(amt) {
   const afterInfo = lvInfo(u.xp), after = afterInfo.lv;
   saveUser(u);
   updateHdrXP();
-  let note = '';
+  let note = '', unlocked = [];
   if (after > before) {
-    const opened = navOnLevelUp(after), icon = aiIconOnLevelUp(after);
-    note = [opened ? `새 탭바 '${opened.name}'` : '', icon ? `새 AI 아이콘 '${icon.name}'` : ''].filter(Boolean).join(' · ');
-    showToast(`레벨 업 — ${lvLabel(afterInfo)}` + (opened ? ` · 새 탭바 '${opened.name}'가 열렸어요` : '') + (icon ? ` · 새 AI 아이콘 '${icon.name}'` : ''));
+    // 한 번에 여러 레벨이 올라도 사이 레벨에서 열린 것까지 다 모아요
+    for (let lv = before + 1; lv <= after; lv++) {
+      const opened = navOnLevelUp(lv), icon = aiIconOnLevelUp(lv);
+      if (opened) unlocked.push({ kind: '탭바', name: opened.name, desc: opened.desc });
+      if (icon) unlocked.push({ kind: 'AI 아이콘', name: icon.name, desc: icon.desc });
+    }
+    note = unlocked.map(x => `새 ${x.kind} '${x.name}'`).join(' · ');
+    showToast(`레벨 업 — ${lvLabel(afterInfo)}` + unlocked.map(x => x.kind === '탭바' ? ` · 새 탭바 '${x.name}'가 열렸어요` : ` · 새 AI 아이콘 '${x.name}'`).join(''));
   }
   flyXP(amt, () => {
     renderTodayLevel(true);
-    if (after > before) playLevelUp(beforeInfo, afterInfo, note);
+    if (after > before) playLevelUp(beforeInfo, afterInfo, note, unlocked);
   });
 }
 
@@ -2849,8 +2883,8 @@ function renderTodayLevel(animate) {
 // ── 레벨업 애니메이션 ─────────────────────────────────────
 // 화면 가운데에 큰 레벨 바가 떠서 끝까지 "지잉" 차오르고, 숫자가 바뀌며 번쩍여요.
 // (토스 같은 레벨업 화면은 따로 3단계에서. 이건 그 앞의 짧은 순간)
-function playLevelUp(beforeInfo, afterInfo, note) {
-  if (REDUCED) return;
+function playLevelUp(beforeInfo, afterInfo, note, unlocked) {
+  if (REDUCED) { openLevelScreen(afterInfo, unlocked || []); return; }
   let ov = $('lvup');
   if (!ov) {
     ov = document.createElement('div');
@@ -2874,7 +2908,50 @@ function playLevelUp(beforeInfo, afterInfo, note) {
     fillEl.style.transition = 'none'; fillEl.style.width = '0%'; void fillEl.offsetWidth;
     fillEl.style.transition = 'width .5s ease'; fillEl.style.width = afterInfo.pct + '%';
   }, 1250);
-  ov._t3 = setTimeout(() => ov.classList.remove('on'), 3200);
+  // 짧은 순간이 끝나면 레벨업 화면으로 이어져요
+  ov._t3 = setTimeout(() => { ov.classList.remove('on'); openLevelScreen(afterInfo, unlocked || []); }, 2300);
+}
+
+// ── 레벨업 화면 (토스처럼 화면 전체) ───────────────────────
+// 맨 위 상징 자리는 아직 비어 있어요(앱 상징은 디자인 때 정하기로, 11/30). 지금은 빛나는 동그라미.
+// 새로 열린 것은 카드로 하나씩 올라오고, 없으면 다음 레벨에서 열리는 걸 미리 보여줘요.
+// 4단계(쉬는 날 패스 · AI 한도 · 새 기능)가 생기면 unlocked 에 같이 넣으면 돼요.
+function nextUnlock(lv) {
+  const cands = [
+    ...NAV_STYLES.map(x => ({ lv: x.lv, kind: '탭바', name: x.name })),
+    ...AI_ICONS.map(x => ({ lv: x.lv, kind: 'AI 아이콘', name: x.name })),
+  ].filter(x => x.lv > lv).sort((a, b) => a.lv - b.lv);
+  return cands[0] || null;
+}
+function openLevelScreen(info, unlocked) {
+  let el = $('lvscreen');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'lvscreen'; el.className = 'overlay lvscreen';
+    el.innerHTML = `<div class="lvs-in">
+      <div class="lvs-sym" aria-hidden="true"><span></span></div>
+      <div class="lvs-k">LEVEL UP</div>
+      <div class="lvs-title" id="lvs-title"></div>
+      <div class="lvs-sub" id="lvs-sub"></div>
+      <div class="lvs-list" id="lvs-list"></div>
+      <div class="lvs-next" id="lvs-next"></div>
+      <button type="button" class="lvs-ok" onclick="closeModal('lvscreen')">확인</button>
+    </div>`;
+    document.body.appendChild(el);
+  }
+  const habits = loadHabits(), days = new Set();
+  habits.forEach(h => Object.keys(h.checked || {}).forEach(d => days.add(d)));
+  $('lvs-title').textContent = lvLabel(info);
+  $('lvs-sub').textContent = `지금까지 ${days.size}일 · 습관 체크 ${habitCheckTotal(habits)}번`;
+  const nx = nextUnlock(info.lv);
+  $('lvs-list').innerHTML = unlocked.length
+    ? `<div class="lvs-h">새로 열린 것</div>` + unlocked.map((x, i) =>
+        `<div class="lvs-item" style="animation-delay:${0.35 + i * 0.18}s"><b>${esc(x.kind)}</b><span>${esc(x.name)}</span>${x.desc ? `<small>${esc(x.desc)}</small>` : ''}</div>`).join('')
+    : (nx ? `<div class="lvs-h">다음에 열리는 것</div><div class="lvs-item" style="animation-delay:.35s"><b>Lv.${nx.lv}</b><span>${esc(nx.kind)} '${esc(nx.name)}'</span></div>` : '');
+  $('lvs-next').textContent = `다음 레벨까지 ${info.nextMin - (loadUser().xp || 0)} XP`;
+  el.classList.remove('show'); void el.offsetWidth;
+  openModal('lvscreen');
+  requestAnimationFrame(() => el.classList.add('show'));
 }
 
 // ── ACHIEVEMENTS ─────────────────────────────────────────

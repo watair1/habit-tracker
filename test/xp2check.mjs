@@ -149,6 +149,20 @@ const H = (id, extra) => ({ id, name: id, createdAt: '2026-08-01', checked: {}, 
   await p.waitForTimeout(1500);
   ok('잠시 뒤 닫힘', await p.evaluate(() => $('lvup').classList.contains('on')), false);
   yes('날아간 것도 다 사라짐', await p.evaluate(() => !document.querySelector('.xp-fly')));
+  // 3단계: 이어서 레벨업 화면
+  ok('레벨업 화면이 열림', await p.evaluate(() => $('lvscreen') && $('lvscreen').classList.contains('open')), true);
+  ok('제목', await p.textContent('#lvs-title'), 'Lv.3 습관인');
+  yes('실제 기록', /지금까지 \d+일 · 습관 체크 \d+번/.test(await p.textContent('#lvs-sub')), await p.textContent('#lvs-sub'));
+  yes('새로 열린 것 (Lv.3 탭바)', (await p.textContent('#lvs-list')).includes('새로 열린 것') && (await p.textContent('#lvs-list')).includes('채워지는 아이콘'), await p.textContent('#lvs-list'));
+  await p.waitForTimeout(2000);
+  ok('저절로 안 닫힘', await p.evaluate(() => $('lvscreen').classList.contains('open')), true);
+  await p.click('.lvs-ok');
+  ok('확인 누르면 닫힘', await p.evaluate(() => $('lvscreen').classList.contains('open')), false);
+  // 열린 게 없는 레벨이면 다음에 열리는 걸 미리 보여줌
+  await p.evaluate(() => openLevelScreen(lvInfo(600), []));
+  yes('다음에 열리는 것', /다음에 열리는 것.*Lv\.5/.test(await p.textContent('#lvs-list')), await p.textContent('#lvs-list'));
+  await p.evaluate(() => history.back()); await p.waitForTimeout(300);
+  ok('뒤로가기로도 닫힘', await p.evaluate(() => $('lvscreen').classList.contains('open')), false);
 }
 
 // 새 기기(기록 없음): 계산 안 하고 아무것도 안 씀
