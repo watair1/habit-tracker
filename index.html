@@ -469,6 +469,31 @@
 
     /* XP FLOAT */
     .xp-float { position: fixed; pointer-events: none; font-size: .85rem; font-weight: 800; color: var(--primary); z-index: 999; animation: floatUp 1.2s ease forwards; }
+    /* 오늘 탭 레벨 바 */
+    .tlv { margin-bottom: 12px; padding: 10px 14px 11px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); cursor: pointer; }
+    .tlv-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 7px; }
+    .tlv-row b { font-size: .82rem; color: var(--primary); }
+    .tlv-row span { font-size: .7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .tlv-bar { height: 8px; border-radius: 8px; background: #1f1f1f; overflow: hidden; }
+    .tlv-fill { height: 100%; width: 0; border-radius: 8px; background: linear-gradient(90deg, #8fc400, var(--primary)); transition: width .6s cubic-bezier(.3,.8,.3,1); }
+    .tlv-hit { animation: tlvHit .45s ease; }
+    #hdr-level.tlv-hit { animation: tlvHit .45s ease; }
+    @keyframes tlvHit { 0% { box-shadow: 0 0 0 0 rgba(179,240,0,.55); } 100% { box-shadow: 0 0 0 10px rgba(179,240,0,0); } }
+    .xp-fly { position: fixed; z-index: 1001; pointer-events: none; font-size: .9rem; font-weight: 900; color: var(--primary); text-shadow: 0 0 10px rgba(179,240,0,.5); white-space: nowrap; }
+    /* 레벨업 순간 */
+    .lvup { position: fixed; inset: 0; z-index: 1002; display: grid; place-items: center; background: rgba(0,0,0,.72); opacity: 0; pointer-events: none; transition: opacity .25s; }
+    .lvup.on { opacity: 1; pointer-events: auto; }
+    .lvup-card { width: min(320px, calc(100vw - 48px)); text-align: center; background: #0e0e0e; border: 1px solid #262626; border-radius: 22px; padding: 22px 22px 18px; box-shadow: 0 20px 60px rgba(0,0,0,.6); transform: scale(.9); transition: transform .35s cubic-bezier(.3,1.4,.5,1); }
+    .lvup.on .lvup-card { transform: scale(1); }
+    .lvup-k { font-size: .72rem; font-weight: 800; letter-spacing: .25em; color: var(--primary); margin-bottom: 6px; }
+    .lvup-lv { font-size: 2rem; font-weight: 900; color: #fff; margin-bottom: 14px; transition: transform .3s; }
+    .lvup.done .lvup-lv { animation: lvPop .5s cubic-bezier(.3,1.6,.5,1); color: var(--primary); }
+    @keyframes lvPop { 0% { transform: scale(.7); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+    .lvup-bar { height: 14px; border-radius: 14px; background: #1c1c1c; overflow: hidden; border: 1px solid #2a2a2a; }
+    .lvup-fill { height: 100%; width: 0; border-radius: 14px; background: linear-gradient(90deg, #8fc400, var(--primary), #e8ff9a); }
+    .lvup.done .lvup-bar { animation: lvFlash .6s ease; }
+    @keyframes lvFlash { 0% { box-shadow: 0 0 0 0 rgba(179,240,0,.8); } 100% { box-shadow: 0 0 0 18px rgba(179,240,0,0); } }
+    .lvup-note { margin-top: 12px; font-size: .8rem; color: var(--muted); min-height: 1em; }
     @keyframes floatUp { 0%{opacity:1;transform:translateY(0)} 100%{opacity:0;transform:translateY(-55px)} }
 
     /* EMPTY */
@@ -912,6 +937,11 @@
 
 <!-- ===== TAB: TODAY ===== -->
 <div id="tab-today" class="tab active">
+  <!-- 레벨 바: 체크하면 XP 가 여기로 날아와 차올라요 -->
+  <div class="tlv" id="today-lv" onclick="switchTab('growth')" role="button" aria-label="레벨 · 성장 탭으로">
+    <div class="tlv-row"><b id="tlv-lv"></b><span id="tlv-left"></span></div>
+    <div class="tlv-bar"><div class="tlv-fill" id="tlv-fill"></div></div>
+  </div>
   <!-- 맨 위 한 줄: 몇 개 했는지 + 한마디. 습관 목록이 바로 아래에 오게 작게 -->
   <div class="today-head">
     <div class="ring-wrap">
@@ -2744,25 +2774,107 @@ const lvLabel = info => `Lv.${info.lv}${info.name ? ' ' + info.name : ''}`;
 
 function addXP(amt) {
   const u = loadUser();
-  const before = lvInfo(u.xp).lv;
+  const beforeInfo = lvInfo(u.xp), before = beforeInfo.lv;
   u.xp += amt;
-  const after = lvInfo(u.xp).lv;
+  const afterInfo = lvInfo(u.xp), after = afterInfo.lv;
   saveUser(u);
   updateHdrXP();
+  let note = '';
   if (after > before) {
     const opened = navOnLevelUp(after), icon = aiIconOnLevelUp(after);
-    showToast(`레벨 업 — ${lvLabel(lvInfo(u.xp))}` + (opened ? ` · 새 탭바 '${opened.name}'가 열렸어요` : '') + (icon ? ` · 새 AI 아이콘 '${icon.name}'` : ''));
+    note = [opened ? `새 탭바 '${opened.name}'` : '', icon ? `새 AI 아이콘 '${icon.name}'` : ''].filter(Boolean).join(' · ');
+    showToast(`레벨 업 — ${lvLabel(afterInfo)}` + (opened ? ` · 새 탭바 '${opened.name}'가 열렸어요` : '') + (icon ? ` · 새 AI 아이콘 '${icon.name}'` : ''));
   }
-  showXPFloat(amt);
+  flyXP(amt, () => {
+    renderTodayLevel(true);
+    if (after > before) playLevelUp(beforeInfo, afterInfo, note);
+  });
 }
 
-function showXPFloat(amt) {
-  const el = document.createElement('div');
-  el.className = 'xp-float';
-  el.textContent = `+${amt} XP`;
-  el.style.cssText = `left:${40 + Math.random() * 20}vw;top:${window.innerHeight * 0.45}px;`;
-  document.body.appendChild(el);
-  setTimeout(() => el.remove(), 1200);
+// ── XP 가 레벨 바로 날아가기 ───────────────────────────────
+// 방금 누른 자리(체크 버튼 등)에서 "+10" 이 튀어나와 레벨 바로 날아가요. 도착하면 바가 차올라요.
+// 오늘 탭 레벨 바가 화면에 안 보이면 위쪽 레벨 표시로 날아가요.
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let _lastTap = null;
+document.addEventListener('pointerdown', e => { _lastTap = { x: e.clientX, y: e.clientY, t: Date.now() }; }, true);
+function inView(el) {
+  if (!el || !el.offsetParent) return false;
+  const r = el.getBoundingClientRect();
+  return r.bottom > 0 && r.top < innerHeight && r.width > 0;
+}
+let _flyQueue = Promise.resolve();
+function flyXP(amt, onArrive) {
+  const run = () => new Promise(done => {
+    const fin = () => { try { onArrive && onArrive(); } finally { done(); } };
+    if (REDUCED || typeof Element.prototype.animate !== 'function') { fin(); return; }
+    const bar = $('tlv-fill'), target = inView(bar) ? bar : $('hdr-level');
+    if (!target) { fin(); return; }
+    const tr = target.getBoundingClientRect();
+    const tx = target === bar ? tr.left + Math.max(12, tr.width) : tr.left + tr.width / 2, ty = tr.top + tr.height / 2;
+    const recent = _lastTap && Date.now() - _lastTap.t < 1500;
+    const sx = recent ? _lastTap.x : innerWidth / 2, sy = recent ? _lastTap.y : innerHeight * 0.55;
+    const el = document.createElement('div');
+    el.className = 'xp-fly';
+    el.textContent = `+${amt}`;
+    el.style.left = sx + 'px'; el.style.top = sy + 'px';
+    document.body.appendChild(el);
+    const dx = tx - sx, dy = ty - sy;
+    const a = el.animate([
+      { transform: 'translate(-50%,-50%) scale(.6)', opacity: 0 },
+      { transform: 'translate(-50%,-90%) scale(1.15)', opacity: 1, offset: .18 },
+      { transform: `translate(calc(-50% + ${dx * .55}px), calc(-50% + ${dy * .55 - 40}px)) scale(1)`, opacity: 1, offset: .6 },
+      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.45)`, opacity: .2 },
+    ], { duration: 720, easing: 'cubic-bezier(.4,.0,.3,1)' });
+    a.onfinish = () => {
+      el.remove();
+      const box = target === bar ? $('today-lv') : target;
+      box.classList.remove('tlv-hit'); void box.offsetWidth; box.classList.add('tlv-hit');
+      fin();
+    };
+  });
+  _flyQueue = _flyQueue.then(run, run);
+  return _flyQueue;
+}
+
+// 오늘 탭 맨 위 레벨 바. animate=true 면 바가 부드럽게 차올라요(CSS transition).
+function renderTodayLevel(animate) {
+  const fill = $('tlv-fill'); if (!fill) return;
+  const info = lvInfo(loadUser().xp);
+  $('tlv-lv').textContent = lvLabel(info);
+  $('tlv-left').textContent = `다음 레벨까지 ${info.nextMin - (loadUser().xp || 0)} XP`;
+  if (!animate) { fill.style.transition = 'none'; fill.style.width = info.pct + '%'; void fill.offsetWidth; fill.style.transition = ''; }
+  else fill.style.width = info.pct + '%';
+}
+
+// ── 레벨업 애니메이션 ─────────────────────────────────────
+// 화면 가운데에 큰 레벨 바가 떠서 끝까지 "지잉" 차오르고, 숫자가 바뀌며 번쩍여요.
+// (토스 같은 레벨업 화면은 따로 3단계에서. 이건 그 앞의 짧은 순간)
+function playLevelUp(beforeInfo, afterInfo, note) {
+  if (REDUCED) return;
+  let ov = $('lvup');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.id = 'lvup'; ov.className = 'lvup';
+    ov.innerHTML = `<div class="lvup-card"><div class="lvup-k">LEVEL UP</div><div class="lvup-lv" id="lvup-lv"></div>
+      <div class="lvup-bar"><div class="lvup-fill" id="lvup-fill"></div></div><div class="lvup-note" id="lvup-note"></div></div>`;
+    ov.addEventListener('click', () => ov.classList.remove('on'));
+    document.body.appendChild(ov);
+  }
+  const fillEl = $('lvup-fill'), lvEl = $('lvup-lv');
+  lvEl.textContent = lvLabel(beforeInfo);
+  $('lvup-note').textContent = note || '';
+  ov.classList.remove('done');
+  fillEl.style.transition = 'none'; fillEl.style.width = beforeInfo.pct + '%'; void fillEl.offsetWidth;
+  ov.classList.add('on');
+  clearTimeout(ov._t1); clearTimeout(ov._t2); clearTimeout(ov._t3);
+  ov._t1 = setTimeout(() => { fillEl.style.transition = 'width .9s cubic-bezier(.6,.0,.2,1)'; fillEl.style.width = '100%';
+    try { navigator.vibrate && navigator.vibrate([10, 60, 25]); } catch {} }, 250);
+  ov._t2 = setTimeout(() => {
+    ov.classList.add('done'); lvEl.textContent = lvLabel(afterInfo);
+    fillEl.style.transition = 'none'; fillEl.style.width = '0%'; void fillEl.offsetWidth;
+    fillEl.style.transition = 'width .5s ease'; fillEl.style.width = afterInfo.pct + '%';
+  }, 1250);
+  ov._t3 = setTimeout(() => ov.classList.remove('on'), 3200);
 }
 
 // ── ACHIEVEMENTS ─────────────────────────────────────────
@@ -3487,6 +3599,7 @@ function motivMsg(habits) {
 // ── TODAY RENDER ──────────────────────────────────────────
 function render() {
   const habits = loadHabits(), today = todayStr();
+  renderTodayLevel();
   $('motiv-msg').textContent = motivMsg(habits);
   renderWeekReviewCard();
   renderRecovery();

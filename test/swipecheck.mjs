@@ -24,16 +24,18 @@ await page.waitForFunction(() => typeof window.gotoTab === 'function');
 await page.waitForTimeout(300);
 
 // 손가락 하나로 (x0,y0) → (x1,y1) 쓸기. target 은 손가락이 닿는 요소를 고르는 CSS 선택자
-const swipe = (sel, dx, dy = 0, ms = 150, startX = 206) => page.evaluate(async ([sel, dx, dy, ms, startX]) => {
-  const t = sel ? document.querySelector(sel) : document.elementFromPoint(startX, 400);
+const swipe = (sel, dx, dy = 0, ms = 150, startX = 206, startY = 400) => page.evaluate(async ([sel, dx, dy, ms, startX, startY]) => {
+  const t = sel ? document.querySelector(sel) : document.elementFromPoint(startX, startY);
   const r = t.getBoundingClientRect();
-  const x0 = sel ? r.left + r.width / 2 : startX, y0 = sel ? r.top + r.height / 2 : 400;
+  const x0 = sel ? r.left + r.width / 2 : startX, y0 = sel ? r.top + r.height / 2 : startY;
   const mk = (x, y) => new Touch({ identifier: 1, target: t, clientX: x, clientY: y });
   t.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [mk(x0, y0)], changedTouches: [mk(x0, y0)] }));
+  // 진짜 손가락은 쓸면서 움직여요. 움직임 없이 오래 대고 있으면 습관 카드의 '길게 누르기'가 돼요.
+  t.dispatchEvent(new TouchEvent('touchmove', { bubbles: true, touches: [mk(x0 + dx / 2, y0 + dy / 2)], changedTouches: [mk(x0 + dx / 2, y0 + dy / 2)] }));
   await new Promise(r => setTimeout(r, ms));
   t.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [mk(x0 + dx, y0 + dy)] }));
   await new Promise(r => setTimeout(r, 60));
-}, [sel, dx, dy, ms, startX]);
+}, [sel, dx, dy, ms, startX, startY]);
 const tab = () => page.evaluate(() => document.querySelector('.tab.active').id);
 const navOn = () => page.evaluate(() => [...document.querySelectorAll('#navbar .nav-btn')].findIndex(b => b.classList.contains('active')));
 
@@ -72,7 +74,7 @@ await page.evaluate(() => {
 });
 await swipe('#hscroll', -120);
 ok('가로 스크롤 칸 안에서는 안 넘어감', await tab(), 'tab-today');
-for (let i = 0; i < 8; i++) await swipe(null, -120);
+for (let i = 0; i < 8; i++) await swipe(null, -120, 0, 150, 206, 170);
 ok('계속 쓸면 마지막 탭(분석)에서 멈춤', await tab(), 'tab-analysis');
 ok('에러 없음', errs.join(' | '), '');
 

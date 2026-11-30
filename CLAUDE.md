@@ -248,7 +248,14 @@ Levels never end (user, 11/29). Lv.1–6 keep their thresholds and names: 새싹
 (`lvMin(lv)`), and has no name until the user names them (`lvLabel(info)` → "Lv.7"). `lvInfo(xp)` returns
 `{lv, name, pct, prevMin, nextMin}`.
 
-`addXP(amt)` increments XP and shows a level-up toast if threshold crossed.
+`addXP(amt)` increments XP and shows a level-up toast if threshold crossed. It also calls `flyXP(amt, onArrive)`:
+a "+N" chip flies (Web Animations) from the last tap point (`_lastTap`, recorded on pointerdown within 1.5s,
+else screen center) to the 오늘 tab level bar (`#today-lv`, `renderTodayLevel()`) or, if that isn't on
+screen, the header badge; flights are queued so several awards play one after another. On arrival the bar
+fills (CSS width transition) and, if the level went up, `playLevelUp(before, after, note)` shows a centered
+card whose bar fills to 100% ("지잉"), then pops the new level and refills to the new percent; it closes
+itself after ~3s or on tap. `prefers-reduced-motion` skips both animations. Tapping the 오늘 level bar opens
+the 성장 tab. The 토스-style level-up screen is a later step.
 
 XP rules (user, 11/29 — counted, not per-item, so making more habits/goals/todos is not a farm):
 - Habits: a day is worth `DAY_HABIT_XP` 40 split across the habits that existed that day (`habitShareXP`);

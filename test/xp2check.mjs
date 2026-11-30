@@ -130,6 +130,27 @@ const H = (id, extra) => ({ id, name: id, createdAt: '2026-08-01', checked: {}, 
   yes('클라우드 받은 뒤 계산은 동기화 표시', await p.evaluate(() => !!(loadSyncMeta()[K.u] && loadSyncMeta()[K.u].local)));
 }
 
+// ── 2단계: 오늘 탭 레벨 바 · 날아가기 · 레벨업 애니메이션 ──
+{
+  const p = await open(() => {
+    localStorage.setItem('ht_habits_v2', JSON.stringify([{ id: 'a', name: 'a', createdAt: '2026-08-01', checked: {}, category: '', timeSlot: '아침' }]));
+    localStorage.setItem('ht_user_v2', JSON.stringify({ xp: 220, achievements: ['first','s3','s7','perfect','h5','rate80','lv3','c50','s30'], totalChecks: 0, xpVer: 2 }));
+  });
+  ok('오늘 탭 레벨 바', await p.evaluate(() => [$('tlv-lv').textContent, $('tlv-left').textContent]), ['Lv.2 도전자', '다음 레벨까지 30 XP']);
+  ok('바 길이', await p.evaluate(() => $('tlv-fill').style.width), '80%');
+  await p.click('#habit-list .check-btn');
+  yes('누른 자리에서 +XP 가 날아감', await p.evaluate(() => !!document.querySelector('.xp-fly')));
+  // 40 + 다 채움 20 = 60 → 280 (Lv.3). 둘이 차례로 날아가요
+  await p.waitForTimeout(1800);
+  yes('레벨업 애니메이션이 뜸', await p.evaluate(() => $('lvup') && $('lvup').classList.contains('on')), '');
+  await p.waitForTimeout(1500);
+  ok('바뀐 레벨', await p.evaluate(() => $('lvup-lv').textContent), 'Lv.3 습관인');
+  ok('오늘 탭 바도 새 레벨', await p.evaluate(() => $('tlv-lv').textContent), 'Lv.3 습관인');
+  await p.waitForTimeout(1500);
+  ok('잠시 뒤 닫힘', await p.evaluate(() => $('lvup').classList.contains('on')), false);
+  yes('날아간 것도 다 사라짐', await p.evaluate(() => !document.querySelector('.xp-fly')));
+}
+
 // 새 기기(기록 없음): 계산 안 하고 아무것도 안 씀
 {
   const p = await open();
