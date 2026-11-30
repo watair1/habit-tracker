@@ -125,7 +125,7 @@ input[type=range]{accent-color:var(--lime);width:160px}
 const MODES=[
  {id:'shimmer',name:'빛줄기',sub:'선이 스윽 지나감'},
  {id:'blur',name:'Blur Focus',sub:'흐릿하다 또렷해짐 · 차례로'},
- {id:'blur1',name:'Blur Focus (한 번에)',sub:'카드 전체가 동시에 또렷해짐'},
+ {id:'blur1',name:'Blur Focus (거의 한 번에)',sub:'카드 전체가 아주 살짝 차이 두고 또렷해짐'},
  {id:'morph',name:'Bar Morph',sub:'막대가 밑줄로 줄고 글자가 올라옴'},
  {id:'type',name:'Type Reveal',sub:'타자 치듯 써짐'},
  {id:'mosaic',name:'Mosaic Resolve',sub:'모자이크가 반짝이다 선명해짐'},
@@ -183,7 +183,7 @@ function finish(){
         c.classList.add('done');
         resolve(c);
       } else c.classList.add('done');
-    },dur+(mode==='blur1'?0:i*220)));
+    },dur+i*(mode==='blur1'?70:220)));
   });
 }
 // ── Mosaic ─────────────────────────────────────────────
