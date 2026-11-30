@@ -42,9 +42,9 @@ h1{font-size:clamp(30px,5vw,44px);line-height:1.08;letter-spacing:-.02em;margin:
 .m-shimmer .sk i::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.09) 50%,transparent 70%);transform:translateX(-100%);animation:shim 1.3s ease-in-out infinite}
 @keyframes shim{to{transform:translateX(100%)}}
 /* 2 Blur Focus */
-.m-blur .sk{display:none}
-.m-blur .c .ct{filter:blur(9px);opacity:.5;transition:filter .9s,opacity .9s}
-.m-blur .done .ct{filter:none;opacity:1}
+.m-blur .sk,.m-blur1 .sk{display:none}
+.m-blur .c .ct,.m-blur1 .c .ct{filter:blur(9px);opacity:.5;transition:filter .9s,opacity .9s}
+.m-blur .done .ct,.m-blur1 .done .ct{filter:none;opacity:1}
 /* 3 Bar Morph */
 .m-morph .sk i{transition:transform .5s ease;transform-origin:left bottom}
 .m-morph .done .sk{opacity:1;transition:opacity .3s .5s}
@@ -56,8 +56,6 @@ h1{font-size:clamp(30px,5vw,44px);line-height:1.08;letter-spacing:-.02em;margin:
 .caret::after{content:"";display:inline-block;width:2px;height:1em;background:var(--lime);margin-left:2px;vertical-align:-2px;animation:blink .7s step-end infinite}
 @keyframes blink{50%{opacity:0}}
 /* 5 Mosaic: blocks glitter as coarse pixels, then content sharpens step by step */
-.m-mosaic .sk i{background-color:var(--sk);background-image:linear-gradient(45deg,rgba(255,255,255,.045) 25%,transparent 25%,transparent 75%,rgba(255,255,255,.045) 75%),linear-gradient(45deg,rgba(255,255,255,.045) 25%,transparent 25%,transparent 75%,rgba(255,255,255,.045) 75%);background-size:12px 12px;background-position:0 0,6px 6px;animation:glit .36s steps(1) infinite}
-@keyframes glit{50%{background-position:6px 0,0 6px}}
 .mos{position:absolute;inset:0;z-index:3;pointer-events:none;width:100%;height:100%}
 .m-mosaic .done .sk{opacity:0;transition:none}
 /* 6 Flip Tiles: each piece flips on its own, gray side to content, top to bottom */
@@ -126,7 +124,8 @@ input[type=range]{accent-color:var(--lime);width:160px}
 {
 const MODES=[
  {id:'shimmer',name:'빛줄기',sub:'선이 스윽 지나감'},
- {id:'blur',name:'Blur Focus',sub:'흐릿하다 또렷해짐'},
+ {id:'blur',name:'Blur Focus',sub:'흐릿하다 또렷해짐 · 차례로'},
+ {id:'blur1',name:'Blur Focus (한 번에)',sub:'카드 전체가 동시에 또렷해짐'},
  {id:'morph',name:'Bar Morph',sub:'막대가 밑줄로 줄고 글자가 올라옴'},
  {id:'type',name:'Type Reveal',sub:'타자 치듯 써짐'},
  {id:'mosaic',name:'Mosaic Resolve',sub:'모자이크가 반짝이다 선명해짐'},
@@ -154,7 +153,7 @@ function reset(){
   texts.forEach(([el,t])=>{el.textContent=t;el.classList.remove('caret')});
   cards.forEach(c=>{
     c.classList.remove('done');
-    c.querySelectorAll('.sk,.mos,.comet').forEach(x=>x.remove());
+    c.querySelectorAll('.sk,.mos,.comet,.glit').forEach(x=>x.remove());
     const sk=document.createElement('div');sk.className='sk';
     sk.innerHTML=SHAPES[c.dataset.sk].map(s=>`<i class="${s[4]||''}" style="position:absolute;left:${16+s[0]}px;top:${14+s[1]}px;width:${s[2]==='100%'?'calc(100% - 32px)':px(s[2])};height:${px(s[3])}"></i>`).join('');
     c.appendChild(sk);
@@ -165,7 +164,7 @@ function reset(){
       c.querySelectorAll('[data-ty],.dot,.lvbar,.moods span').forEach(el=>{el.classList.add('fp');el.style.display=el.style.display||'';const y=el.getBoundingClientRect().top-c.getBoundingClientRect().top;el.style.setProperty('--d',(y/H*.55).toFixed(2)+'s');if(getComputedStyle(el).display==='inline')el.style.display='inline-block'});
     } else c.querySelectorAll('.fp').forEach(el=>el.classList.remove('fp'));
     if(mode==='comet'){const W=c.offsetWidth,H=c.offsetHeight,P=2*(W+H);c.insertAdjacentHTML('beforeend',`<svg class="comet" viewBox="0 0 ${W} ${H}"><rect x="1" y="1" width="${W-2}" height="${H-2}" rx="17" stroke-dasharray="40 ${P}" stroke-dashoffset="0"><animate attributeName="stroke-dashoffset" from="0" to="-${P+40}" dur="1.4s" repeatCount="indefinite"/></rect></svg>`)}
-    if(mode==='blur'){sk.style.display='none'}
+    if(mode==='mosaic'){sk.style.visibility='hidden';const g=glitter(c);c.appendChild(g)}
     if(mode==='type'){c.querySelectorAll('[data-ty]').forEach(el=>el.textContent='')}
   });
 }
@@ -180,43 +179,70 @@ function finish(){
           const step=()=>{el.textContent=full.slice(0,++n);if(n<full.length)timers.push(setTimeout(step,35));else{el.classList.remove('caret');k++;typeEl()}};step()};
         typeEl();
       } else if(mode==='mosaic'){
+        c.querySelectorAll('.glit').forEach(x=>x.remove());
         c.classList.add('done');
-        const big=mosaic(c,16,0);
-        timers.push(setTimeout(()=>{mosaic(c,8,520);big.remove()},180));
+        resolve(c);
       } else c.classList.add('done');
-    },dur+i*220));
+    },dur+(mode==='blur1'?0:i*220)));
   });
 }
-// mosaic cell = real colour of what lies under it (text is mixed toward the card, like a shrunk photo)
-function rgb(v){const m=v.match(/[\d.]+/g);return m?m.map(Number):[0,0,0,0]}
-function under(x,y,c){
-  const el=document.elementFromPoint(x,y);
-  if(!el||!c.contains(el))return [22,22,22];
-  let bgEl=el,bg;
-  while(bgEl&&bgEl!==document.body){const v=rgb(getComputedStyle(bgEl).backgroundColor);if(v.length<4||v[3]>0){bg=v;break}bgEl=bgEl.parentElement}
-  bg=(bg||[22,22,22]).slice(0,3);
-  const cs=getComputedStyle(el);
-  if(el.classList.contains('dot')&&rgb(cs.backgroundColor)[3]===0){const b=rgb(cs.borderTopColor);return bg.map((v,i)=>Math.round(v*.6+b[i]*.4))}
-  if([...el.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())){const t=rgb(cs.color);const r=document.createRange();r.selectNodeContents(el);const R=r.getBoundingClientRect();if(x<=R.right&&y>=R.top&&y<=R.bottom)return bg.map((v,i)=>Math.round(v*.55+t[i]*.45))}
-  return bg;
+// ── Mosaic ─────────────────────────────────────────────
+// The card is redrawn onto a hidden canvas (backgrounds, borders, real letters), then shrunk and
+// blown back up without smoothing, so every cell is the average colour of its area — like a real mosaic.
+function raster(c){
+  const R=c.getBoundingClientRect(),dpr=Math.max(2,devicePixelRatio||1);
+  const off=document.createElement('canvas');off.width=Math.ceil(R.width*dpr);off.height=Math.ceil(R.height*dpr);
+  const g=off.getContext('2d');g.scale(dpr,dpr);g.translate(-R.left,-R.top);
+  const box=(el,cs,r)=>{const rad=Math.min(parseFloat(cs.borderTopLeftRadius)||0,r.width/2,r.height/2);g.beginPath();g.roundRect?g.roundRect(r.left,r.top,r.width,r.height,rad):g.rect(r.left,r.top,r.width,r.height)};
+  [c,...c.querySelectorAll('.ct *')].forEach(el=>{
+    const cs=getComputedStyle(el),r=el.getBoundingClientRect();if(!r.width||cs.visibility==='hidden')return;
+    const bg=cs.backgroundColor;if(!/rgba\(.*,\s*0\)$/.test(bg)){box(el,cs,r);g.fillStyle=bg;g.fill()}
+    const bw=parseFloat(cs.borderTopWidth)||0;if(bw>0&&el!==c){const h=bw/2;g.beginPath();const rad=Math.min(parseFloat(cs.borderTopLeftRadius)||0,r.width/2-h);g.roundRect?g.roundRect(r.left+h,r.top+h,r.width-bw,r.height-bw,Math.max(0,rad)):g.rect(r.left+h,r.top+h,r.width-bw,r.height-bw);g.lineWidth=bw;g.strokeStyle=cs.borderTopColor;g.stroke()}
+    el.childNodes.forEach(n=>{if(n.nodeType!==3||!n.textContent.trim())return;const rg=document.createRange();rg.selectNodeContents(n);const tr=rg.getBoundingClientRect();
+      g.font=`${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;g.fillStyle=cs.color;g.textBaseline='middle';g.fillText(n.textContent,tr.left,tr.top+tr.height/2)});
+  });
+  return off;
 }
-function mosaic(c,cell,fade){
-  const R=c.getBoundingClientRect(),cols=Math.ceil(R.width/cell),rows=Math.ceil(R.height/cell),dpr=devicePixelRatio||1;
-  const cv=document.createElement('canvas');cv.className='mos';cv.width=Math.round(R.width*dpr);cv.height=Math.round(R.height*dpr);
-  const g=cv.getContext('2d');g.scale(dpr,dpr);
-  const cells=[];
-  for(let r=0;r<rows;r++)for(let k=0;k<cols;k++){
-    const col=under(R.left+k*cell+cell/2,R.top+r*cell+cell/2,c);
-    cells.push({x:k*cell,y:r*cell,col,d:fade?Math.random()*fade*.75+r/rows*fade*.25:0});
-  }
-  cells.forEach(o=>{g.fillStyle=`rgb(${o.col})`;g.fillRect(o.x,o.y,cell+.5,cell+.5)});
-  c.appendChild(cv);
-  if(fade){
+function pixelate(cv,off,cell){
+  const W=cv.width,H=cv.height,dpr=W/cv.clientWidth,step=Math.max(1,Math.round(cell*dpr));
+  const tw=Math.ceil(W/step),th=Math.ceil(H/step);
+  const t=document.createElement('canvas');t.width=tw;t.height=th;
+  const tg=t.getContext('2d');tg.imageSmoothingEnabled=true;tg.imageSmoothingQuality='high';
+  // shrink in halves so each cell really averages its area
+  let src=off,sw=off.width,sh=off.height;
+  while(sw/2>tw){const h=document.createElement('canvas');h.width=Math.ceil(sw/2);h.height=Math.ceil(sh/2);const hg=h.getContext('2d');hg.imageSmoothingQuality='high';hg.drawImage(src,0,0,sw,sh,0,0,h.width,h.height);src=h;sw=h.width;sh=h.height}
+  tg.drawImage(src,0,0,sw,sh,0,0,tw,th);
+  const g=cv.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,W,H);g.drawImage(t,0,0,tw,th,0,0,tw*step,th*step);
+  return {step,tw,th};
+}
+function resolve(c){
+  const off=raster(c),R=c.getBoundingClientRect(),dpr=off.width/R.width;
+  const cv=document.createElement('canvas');cv.className='mos';cv.width=off.width;cv.height=off.height;c.appendChild(cv);
+  const steps=[22,14,9];let k=0;
+  const next=()=>{
+    if(k<steps.length){pixelate(cv,off,steps[k++]);timers.push(setTimeout(next,110));return}
+    // last step: cells drop away one by one (the part the user liked)
+    const {step,tw,th}=pixelate(cv,off,6),g=cv.getContext('2d'),cells=[];
+    for(let y=0;y<th;y++)for(let x=0;x<tw;x++)cells.push({x,y,d:Math.random()*380+y/th*120});
     cells.sort((a,b)=>a.d-b.d);let i=0;const t0=performance.now();
-    const tick=t=>{if(!cv.isConnected)return;const e=t-t0;while(i<cells.length&&cells[i].d<=e){const o=cells[i++];g.clearRect(o.x,o.y,cell+.5,cell+.5)}
+    const tick=t=>{if(!cv.isConnected)return;const e=t-t0;while(i<cells.length&&cells[i].d<=e){const o=cells[i++];g.clearRect(o.x*step,o.y*step,step,step)}
       if(i<cells.length)requestAnimationFrame(tick);else cv.remove()};
     requestAnimationFrame(tick);
-  }
+  };
+  next();
+}
+// while loading: the skeleton shapes glitter as coarse grey pixels
+function glitter(c){
+  const R=c.getBoundingClientRect(),dpr=devicePixelRatio||1,cell=6;
+  const cv=document.createElement('canvas');cv.className='mos glit';cv.width=Math.ceil(R.width*dpr);cv.height=Math.ceil(R.height*dpr);
+  const g=cv.getContext('2d');g.scale(dpr,dpr);
+  const rects=SHAPES[c.dataset.sk].map(s=>({x:16+s[0],y:14+s[1],w:s[2]==='100%'?R.width-32:s[2],h:s[3],round:s[4]==='r'}));
+  const tones=['#202020','#252525','#2b2b2b','#303030'];const cells=[];
+  rects.forEach(r=>{for(let y=r.y;y<r.y+r.h;y+=cell)for(let x=r.x;x<r.x+r.w;x+=cell){
+    if(r.round){const cx=r.x+r.w/2,cy=r.y+r.h/2;if((x+cell/2-cx)**2+(y+cell/2-cy)**2>(r.w/2)**2)continue}
+    cells.push({x,y,w:Math.min(cell,r.x+r.w-x),h:Math.min(cell,r.y+r.h-y),t:Math.floor(Math.random()*4)})}});
+  const draw=()=>{g.fillStyle=getComputedStyle(c).backgroundColor;g.fillRect(0,0,R.width,R.height);cells.forEach(o=>{if(Math.random()<.18)o.t=Math.floor(Math.random()*4);g.fillStyle=tones[o.t];g.fillRect(o.x,o.y,o.w,o.h)})};
+  draw();const id=setInterval(()=>{if(!cv.isConnected)return clearInterval(id);draw()},110);
   return cv;
 }
 function run(){reset();requestAnimationFrame(()=>finish())}
