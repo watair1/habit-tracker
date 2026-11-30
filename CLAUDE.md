@@ -231,6 +231,24 @@ Copied from what ordinary apps do (user: "보통 앱들에 있는 걸 베껴"):
   listener drops Enter while Korean IME is composing (`isComposing`/229) so no input saves half a syllable.
 Test: `test/conveniencecheck.mjs`.
 
+## Loading Effect (일부러 보여주는 로딩)
+
+The app loads instantly, but on app start and on every tab switch `playLoader(name)` plays a short loading
+effect on purpose (user, 11/30: "하이테크놀로지로 로딩 없이 되는 것처럼"). It covers the visible direct children
+of the tab with skeletons: `ldBars()` turns each card's text lines, inputs, buttons, images and dots into gray
+bars, and `ldBg()` blends see-through card backgrounds down to a solid color so real text doesn't show through.
+The layer is appended **inside the tab** (`.tab.ld-on` is `position: relative`), because the tab is mid-slide
+when it appears and viewport coordinates would land ~20px off. `pointer-events: none`, so taps still work.
+`LOADERS` (`user.loader`): 빛줄기 Lv.1 (default) · 흐림 한 번에 Lv.7 (cards 0.0801s apart, user's exact pick) ·
+흐림 차례로 Lv.8 · 막대 밑줄 Lv.9 · 타자 Lv.10 · 모자이크 Lv.11. The mosaic redraws the card onto a hidden canvas
+(`ldRaster`: backgrounds, borders, real text), then shrinks and enlarges it without smoothing (`ldPixelate`) so
+each cell is the average color of its area; 22 → 14 → 9px, then 6px cells drop away one by one. There is no
+off switch, only speed (`user.loadSpeed`: 빠르게 hold 180ms · 느리게 650ms). Picker and speed live in the 성장 tab
+(`renderLoaderPicker`); `loaderOnLevelUp` switches to a newly opened one and it shows on the level-up screen.
+Flip Tiles and Comet Outline are left out for now (user: fix them separately later). Skipped under
+`prefers-reduced-motion`, while the AI agent is playing, and when `navigator.webdriver` is true (so other tests
+aren't affected) unless `window._ldForce` is set. Demo: `docs/demos/skeleton-today.html`. Test: `test/loadercheck.mjs`.
+
 ## Swipe Between Tabs
 
 Swiping sideways on a phone moves to the next/previous tab in tab-bar order (left swipe = next),
