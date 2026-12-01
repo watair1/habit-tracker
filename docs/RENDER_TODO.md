@@ -4,7 +4,7 @@
 한 번에 처리하려고 여기에 모아 둡니다. 끝나면 체크.
 
 ## main 올릴 때 같이 확인 (11/29 서버 변경과 관련)
-- [ ] **Render → Environment → `ALLOWED_EMAILS`** 에 쓸 구글 이메일이 들어 있는지 (쉼표로 구분)
+- [x] **Render → Environment → `ALLOWED_EMAILS`** 에 쓸 구글 이메일이 들어 있는지 (쉼표로 구분) — 사용자 확인 12/1
   - 11/29 서버 코드부터 이게 **비어 있으면 AI 를 아무도 못 써요** (예전엔 누구나 썼음)
 - [ ] **`FIREBASE_WEB_API_KEY`** 가 들어 있는지 (index.html 의 `FIREBASE_CONFIG.apiKey` 와 같은 값)
 - [ ] **`ALLOWED_ORIGINS`** = `https://watair1.github.io` (다른 사이트에서 서버를 못 부르게)
