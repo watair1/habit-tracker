@@ -30,6 +30,9 @@
 
 ## 지금
 
+> **새 채팅 인수인계 (12/1)**: 12/1 에 main 올림(편의성 · XP · 레벨업 화면 · 쉬는 날 패스 · 노력 해금 · 로딩 연출). 문서 정리 진행 중 — 질문은 거의 끝(`questions.md`), 남은 건 대화 기록 · 데모 · 캡처 정리와 "나중에" 다시 보기. 그다음은 원래 순서: 얼굴(레퍼런스 대기) → 기능(코인 · 배당 · 반란 · 생태계 등, `design-discussion.md` 11/30~12/1) → 배포. 사용자 말투 · 규칙은 `CLAUDE.md`, 이번 대화 원문은 `conversation-log.md` 맨 끝.
+
+
 0. **오늘 올린 것 때문에 할 일** (순서와 별개)
    - [ ] Render · Firebase 확인 (`RENDER_TODO.md`): `ALLOWED_EMAILS`(비면 AI 멈춤) · `FIREBASE_WEB_API_KEY` · `ALLOWED_ORIGINS` · Firestore 규칙
    - [x] 11/29 이후 작업 전부 main 올림 (12/1)
