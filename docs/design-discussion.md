@@ -571,7 +571,7 @@ A 목록 (번호는 Claude 가 물어본 번호)
 ## 11/26~29 정리
 
 ### Neural Weave 4차 (일반 신경망 모양, 퀄리티) — 사용자: "나중에 하자"로 보류
-- 데모: https://claude.ai/artifact/VXwUD8MFYz1wb6y2ZcovYB (원본 저장은 아직)
+- 데모: https://claude.ai/artifact/VXwUD8MFYz1wb6y2ZcovYB (원본 `docs/demos/neural-weave-4.html`)
 - 왼→오 신경망, 점 크기 모두 같게, 점은 안 움직임. 진짜 계산(tanh, +/− 가중치). 2D / 3D(구슬 음영, 끌어서 회전)
 - 생각 중: **한 번에 한 갈래만**, 선이 점에서 점으로 순서대로 뻗음(한 칸 0.07초). 앞 갈래는 서서히 꺼짐
 
