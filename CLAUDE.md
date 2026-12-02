@@ -254,13 +254,20 @@ aren't affected) unless `window._ldForce` is set. Demo: `docs/demos/skeleton-tod
 
 ## Swipe Between Tabs
 
-Swiping sideways on a phone moves to the next/previous tab in tab-bar order (left swipe = next),
-stopping at the ends. It ignores short, slow (>700ms), or mostly-vertical swipes, swipes that start
-within 24px of the screen edge (the phone's back gesture), and swipes that start on inputs, inside
-anything that scrolls sideways, on the week-plan grid or timeline events, on the tab bar, while a
-modal is open, or while the AI agent is playing. It clicks the real nav button, so `switchTab()` and
-the tab-bar animation run as usual; the new tab slides in from the swipe side (`.swipe-next` /
-`.swipe-prev`). Test: `test/swipecheck.mjs`.
+The tab follows the finger (user, 12/2: "like ordinary apps", not a canned animation). Once a touch has moved
+10px and is mostly sideways (`|dx| > 1.2|dy|`), `touchmove` (non-passive) locks it horizontal, calls
+`preventDefault` so the page doesn't scroll, and moves `.tab.active` (`.sw-drag`) with the finger. The
+neighbor tab is rendered with `renderTabContent(name)` and shown beside it as `.sw-peek` (`position: fixed`,
+same left/width, `D = (innerWidth + tabWidth) / 2` away so it starts just off screen on tablets too). Past the
+first/last tab it moves only 0.3x (rubber band). On release it goes over if dragged more than a third of `D`,
+or flicked faster than 0.35px/ms over the last 120ms (and >50px); otherwise it springs back. Going over clicks the
+real nav button with `_swCommit` set, so `switchTab()` and the tab-bar animation run as usual but the new tab gets
+`.sw-in` (no `tabIn`) and **no loading effect** (`playLoader` is skipped — the tab is already visible); the old tab
+stays as a fixed `.sw-ghost` while it slides out, and the page scrolls to the top. Both finish with a 280ms
+ease-out; `_swBusy` ignores new touches until then. The tab bar itself doesn't follow the finger (six animated
+styles); it moves when the swipe lands. Ignored: swipes that start within 24px of the screen edge (the phone's back
+gesture), on inputs, inside anything that scrolls sideways, on the week-plan grid or timeline events, on the tab
+bar, while a modal is open, or while the AI agent is playing. Test: `test/swipecheck.mjs`.
 
 ## XP & Level System
 

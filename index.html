@@ -174,11 +174,13 @@
     .tab.active { display: block; animation: tabIn .3s cubic-bezier(0.32,0.72,0,1); }
     @keyframes tabIn { from { opacity: 0; transform: translateY(14px) scale(0.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
     /* 옆으로 쓸어 넘길 때: 쓸어 온 쪽에서 밀려 들어와요 */
-    .tab.active.swipe-next { animation: tabFromRight .26s cubic-bezier(0.32,0.72,0,1); }
-    .tab.active.swipe-prev { animation: tabFromLeft .26s cubic-bezier(0.32,0.72,0,1); }
+    /* 손가락 따라 넘기기: 옆 탭은 미리 그려서 화면 옆에 붙여 둠(sw-peek), 떠나는 탭은 잠깐 남김(sw-ghost) */
+    .tab.sw-peek, .tab.sw-ghost { display: block; position: fixed; margin: 0; z-index: 2; pointer-events: none; animation: none; }
+    .tab.sw-in, .tab.sw-drag { animation: none !important; }
+    .tab.sw-drag, .tab.sw-peek, .tab.sw-ghost { will-change: transform; }
     @keyframes tabFromRight { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
     @keyframes tabFromLeft  { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
-    @media (prefers-reduced-motion: reduce) { .tab.active.swipe-next, .tab.active.swipe-prev { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .tab.active { animation: none; } }
 
     /* CARDS */
     .card { background: #141414; border-radius: var(--r); padding: 16px; border: 1px solid rgba(255,255,255,0.05); margin-bottom: 14px; transition: transform .15s, border-color .2s; }
@@ -3837,12 +3839,18 @@ function switchTab(name, btn) {
   if (btn && $('tab-' + name).classList.contains('active')) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   if (!btn) btn = [...document.querySelectorAll('.nav-btn')]
     .find(b => (b.getAttribute('onclick') || '').includes(`'${name}'`));
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  const bySwipe = _swCommit; _swCommit = false;   // 손가락으로 넘긴 거면 이미 옆에서 들어오는 중이라 등장 움직임 · 로딩 없음
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active', 'sw-in'));
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  if (bySwipe) $('tab-' + name).classList.add('sw-in');
   $('tab-' + name).classList.add('active');
   if (btn) btn.classList.add('active');
   if (btn) navSelect(navBtns().indexOf(btn));   // 탭바 움직임
   saveLastTab(name);
+  renderTabContent(name);
+  if (!bySwipe) playLoader(name);
+}
+function renderTabContent(name) {
   if (name === 'today')    render();        // render() 안에 renderMemos() 가 들어있어요
   if (name === 'day')      renderDay();
   if (name === 'stats')    renderStats();
@@ -3850,7 +3858,6 @@ function switchTab(name, btn) {
   if (name === 'goals')    { renderFinalGoal(); renderTodos(); renderGoals(); renderFields(); }
   if (name === 'analysis') renderAnalysis();
   if (typeof lucide !== 'undefined') lucide.createIcons();
-  playLoader(name);
 }
 
 // ── 창(시트) 열고 닫기 ──────────────────────────────────
@@ -4094,11 +4101,13 @@ function gotoTab(name) {
   if (btn) btn.click();
 }
 
-// ── 옆으로 쓸어서 탭 넘기기 ──
-// 왼쪽으로 쓸면 다음 탭, 오른쪽으로 쓸면 이전 탭. 끝에서는 멈춰요.
+// ── 옆으로 쓸어서 탭 넘기기 (손가락 따라) ──
+// 미는 동안 지금 탭이 손가락을 따라가고 옆 탭이 옆에서 같이 들어와요. 손을 떼면
+// 1/3 넘게 밀었거나 휙 넘겼으면 나머지는 저절로 감속하며 넘어가고, 아니면 제자리로 돌아와요.
+// 첫 · 마지막 탭에서 더 밀면 고무줄처럼 조금만 움직여요. (사용자 12/2: 보통 앱처럼)
 // 세로 스크롤 · 입력칸 · 가로로 밀리는 칸 · 드래그하는 칸 · 열린 창 · AI 비서 재생 중에는 무시해요.
-const SWIPE = { min: 60, ratio: 1.8, maxMs: 700, edge: 24 };
-let _sw = null;
+const SWIPE = { edge: 24, lock: 10, slope: 1.2, commit: 0.33, flick: 0.35, minFlick: 50, rubber: 0.3, dur: 280 };
+let _sw = null, _swCommit = false, _swBusy = false;
 function swipeBlocked(t) {
   if (document.querySelector('.overlay.open')) return true;
   if (typeof AG !== 'undefined' && AG.running) return true;
@@ -4112,32 +4121,99 @@ function swipeBlocked(t) {
   }
   return false;
 }
+// 옆 탭을 미리 그려서 화면 밖 옆자리에 붙여 둬요 (dir -1 = 다음 탭이 오른쪽에서, +1 = 이전 탭이 왼쪽에서)
+function swSetPeek(s, dir) {
+  if (s.dir === dir) return;
+  if (s.peek) { s.peek.classList.remove('sw-peek'); s.peek.style.cssText = ''; }
+  s.dir = dir; s.peek = null;
+  const i = s.cur + (dir < 0 ? 1 : -1);
+  if (i < 0 || i >= s.btns.length) return;                 // 끝 → 고무줄
+  const m = (s.btns[i].getAttribute('onclick') || '').match(/switchTab\('(\w+)'/);
+  const el = m && $('tab-' + m[1]); if (!el) return;
+  Object.assign(el.style, { left: s.r.left + 'px', width: s.r.width + 'px', top: s.top + 'px', transform: `translateX(${-dir * s.D}px)` });
+  el.classList.add('sw-peek');
+  renderTabContent(m[1]);
+  s.peek = el; s.next = i;
+}
+function swMove(s, dx) {
+  swSetPeek(s, dx < 0 ? -1 : 1);
+  const x = s.peek ? dx : dx * SWIPE.rubber;
+  s.x = x;
+  s.tab.style.transform = `translateX(${x}px)`;
+  if (s.peek) s.peek.style.transform = `translateX(${x - s.dir * s.D}px)`;
+}
+function swEnd(s, commit) {
+  const ease = `transform ${SWIPE.dur}ms cubic-bezier(.2,.8,.2,1)`, done = [];
+  if (commit) {
+    // 떠나는 탭은 지금 자리에 잠깐 남겨 두고(sw-ghost), 들어오는 탭을 진짜 탭으로 바꿈
+    const old = s.tab, nxt = s.peek, ot = old.getBoundingClientRect().top;
+    Object.assign(old.style, { left: s.r.left + 'px', width: s.r.width + 'px', top: ot + 'px' });
+    old.classList.remove('sw-drag'); old.classList.add('sw-ghost');
+    nxt.classList.remove('sw-peek'); nxt.style.left = nxt.style.top = nxt.style.width = '';
+    _swCommit = true;
+    s.btns[s.next].click();                                    // switchTab · 탭바 움직임은 평소대로
+    window.scrollTo(0, 0);
+    nxt.offsetWidth;
+    old.style.transition = nxt.style.transition = ease;
+    old.style.transform = `translateX(${s.dir * s.D}px)`;
+    nxt.style.transform = 'translateX(0)';
+    done.push(() => { old.classList.remove('sw-ghost'); old.style.cssText = ''; nxt.style.transition = nxt.style.transform = ''; });
+  } else {
+    s.tab.style.transition = ease; s.tab.style.transform = 'translateX(0)';
+    if (s.peek) { s.peek.style.transition = ease; s.peek.style.transform = `translateX(${-s.dir * s.D}px)`; }
+    const t = s.tab, p = s.peek;
+    done.push(() => { t.classList.remove('sw-drag'); t.style.transition = t.style.transform = ''; if (p) { p.classList.remove('sw-peek'); p.style.cssText = ''; } });
+  }
+  _swBusy = true;
+  setTimeout(() => { done.forEach(f => f()); _swBusy = false; }, SWIPE.dur + 30);
+}
 document.addEventListener('touchstart', e => {
+  if (_swBusy || (_sw && _sw.on)) return;                      // 넘어가는 움직임이 끝나기 전엔 새로 안 받음
   _sw = null;
   if (e.touches.length !== 1) return;
   const p = e.touches[0];
   if (p.clientX < SWIPE.edge || p.clientX > innerWidth - SWIPE.edge) return;   // 폰 가장자리 '뒤로 가기' 제스처
   if (swipeBlocked(e.target)) return;
-  _sw = { x: p.clientX, y: p.clientY, t: Date.now() };
+  _sw = { x0: p.clientX, y0: p.clientY, on: false, pts: [{ x: p.clientX, t: performance.now() }] };
 }, { passive: true });
-document.addEventListener('touchmove', e => { if (_sw && e.touches.length > 1) _sw = null; }, { passive: true });
-document.addEventListener('touchend', e => {
-  const s = _sw; _sw = null;
-  if (!s || !e.changedTouches.length) return;
-  const p = e.changedTouches[0], dx = p.clientX - s.x, dy = p.clientY - s.y;
-  if (Date.now() - s.t > SWIPE.maxMs || Math.abs(dx) < SWIPE.min || Math.abs(dx) < Math.abs(dy) * SWIPE.ratio) return;
-  if (String(getSelection && getSelection())) return;      // 글자 고르던 중
-  const btns = navBtns(), cur = btns.findIndex(b => b.classList.contains('active'));
-  const next = cur + (dx < 0 ? 1 : -1);
-  if (cur < 0 || next < 0 || next >= btns.length) return;
-  btns[next].click();
-  const tab = document.querySelector('.tab.active');
-  if (tab) {
-    tab.classList.remove('swipe-next', 'swipe-prev');
-    tab.classList.add(dx < 0 ? 'swipe-next' : 'swipe-prev');
-    tab.addEventListener('animationend', () => tab.classList.remove('swipe-next', 'swipe-prev'), { once: true });
+document.addEventListener('touchmove', e => {
+  const s = _sw; if (!s) return;
+  if (e.touches.length > 1) { if (s.on) swEnd(s, false); _sw = null; return; }
+  const p = e.touches[0], dx = p.clientX - s.x0, dy = p.clientY - s.y0;
+  if (!s.on) {
+    if (Math.abs(dx) < SWIPE.lock && Math.abs(dy) < SWIPE.lock) return;
+    if (Math.abs(dx) < Math.abs(dy) * SWIPE.slope || String(getSelection && getSelection())) { _sw = null; return; }   // 세로 스크롤 · 글자 고르기
+    s.btns = navBtns(); s.cur = s.btns.findIndex(b => b.classList.contains('active'));
+    s.tab = document.querySelector('.tab.active');
+    if (s.cur < 0 || !s.tab) { _sw = null; return; }
+    s.on = true;
+    s.r = s.tab.getBoundingClientRect();
+    const hd = document.querySelector('.app-header');
+    s.top = Math.max(s.r.top, hd ? hd.getBoundingClientRect().bottom : 0);
+    s.D = (innerWidth + s.r.width) / 2;                        // 화면 밖으로 딱 나가는 거리 (태블릿에서도)
+    s.tab.classList.add('sw-drag');
+    s.x0 += Math.sign(dx) * SWIPE.lock;                        // 잠금 거리만큼은 빼고 따라가서 처음에 툭 튀지 않게
   }
-}, { passive: true });
+  if (e.cancelable) e.preventDefault();                        // 옆으로 미는 동안 세로로 안 밀림
+  swMove(s, p.clientX - s.x0);
+  s.pts.push({ x: p.clientX, t: performance.now() }); if (s.pts.length > 6) s.pts.shift();
+}, { passive: false });
+const swFinish = e => {
+  const s = _sw; _sw = null;
+  if (!s || !s.on) return;
+  const p = e.changedTouches && e.changedTouches[0], now = performance.now();
+  const ex = p ? p.clientX : s.pts[s.pts.length - 1].x, dx = ex - s.x0;
+  // 손 떼기 직전 0.12초 동안의 속도. 그 사이 움직임이 하나뿐이면 그 전 점과 비교 (멈췄다 뗐으면 0 에 가까움)
+  const recent = s.pts.filter(o => now - o.t < 120);
+  const q = recent.length >= 2 ? recent[0] : (s.pts.filter(o => now - o.t >= 120).pop() || s.pts[0]);
+  const v = (ex - q.x) / Math.max(16, now - q.t);             // 손 떼기 직전 속도 (px/ms)
+  const same = Math.sign(dx) === s.dir;                       // 떼는 순간도 처음 민 방향 그대로
+  const commit = !!s.peek && e.type === 'touchend' && same &&
+    (Math.abs(dx) > s.D * SWIPE.commit || (Math.abs(dx) > SWIPE.minFlick && Math.sign(v) === Math.sign(dx) && Math.abs(v) > SWIPE.flick));
+  swEnd(s, commit);
+};
+document.addEventListener('touchend', swFinish, { passive: true });
+document.addEventListener('touchcancel', swFinish, { passive: true });
 // 해당 카드로 스크롤하고 잠깐 테두리를 밝혀 어디인지 알려줍니다.
 function flashTo(sel) {
   setTimeout(() => {
