@@ -64,7 +64,9 @@ const var_ = p => p.evaluate(() => getComputedStyle(document.documentElement).ge
   ok('레벨업 전', await cur(page), 'net');
   await page.evaluate(() => addXP(30));
   ok('Lv.6 이 되면 궤도로 바뀜', await cur(page), 'orbit');
-  ok('알림에 새 아이콘 이름', await page.evaluate(() => document.body.textContent.includes("새 AI 아이콘 '궤도'")), true);
+  await page.waitForSelector('#lvscreen.open', { timeout: 6000 });
+  ok('레벨업 화면에 새 아이콘 이름', (await page.textContent('#lvs-list')).includes('궤도'), true);
+  ok('아이콘 움직임 설명 글은 없음 (12/2)', (await page.textContent('#lvs-list')).includes('곁을 도는'), false);
   ok('에러 없음', errs.join(' | '), '');
   await ctx.close();
 }

@@ -98,7 +98,7 @@ All state lives in `localStorage` via `lsGet(key, default)` / `lsSet(key, value)
 | `K.tpl` | `ht_templates_v1` | day templates |
 | `K.wk` | `ht_weekplan_v1` | weekly plan (`{cats, weeks}`) — 분야 is global, targets are per-week |
 | `K.fc` | `ht_forecast_v1` | AI predictions and their scores (`{bets: [...]}`) |
-| `K.ak` | `ht_apikey_v1` | Anthropic API key (not synced to cloud) |
+| `K.ak` | `ht_apikey_v1` | old Anthropic API key — the feature is gone (12/2); `dropOldApiKey()` deletes it at startup |
 
 Two localStorage keys sit outside `K` because they are per-device UI state, not data:
 `ht_lasttab_v1` (`{tab, at}` — the tab you were last on, restored on load if less than
@@ -175,6 +175,9 @@ Five tabs rendered on demand via `switchTab(name)`:
 | `analysis` | `renderAnalysis()` | Claude AI feedback, day/time/fail analysis, notifications |
 
 ## Bottom Tab Bar
+
+Pickers (탭바 · AI 아이콘 · 로딩) show only the name, "쓰는 중" or the unlock level — no gray text describing the motion
+(user, 12/2: don't put in words what you can see), and the level-up bar has no gray note under it.
 
 Six animated styles in `NAV_STYLES` (expand → pill → fill → notch → bubble → bulge), each
 unlocked at the matching level (Lv.1–6). `user.navStyle` holds the pick (synced with `K.u`);
@@ -330,14 +333,22 @@ Old `user.aiUse` fields left in saved data are unused.
 
 Achievements defined in `ACHS` array; each has an `ok(habits, user)` predicate checked after every state change via `checkAchs()`.
 
-## Claude AI Analysis
+## Analysis Tab (no own API key any more)
 
-The Analysis tab calls the Anthropic API directly from the browser:
-- Model: `claude-haiku-4-5-20251001`
-- Endpoint: `https://api.anthropic.com/v1/messages`
-- Requires header `anthropic-dangerous-allow-browser: true`
-- API key stored only in `localStorage` (never synced to Firestore)
-- `buildAnalysisData()` → `buildPrompt()` → `callClaudeAPI()` → `parseAIResponse()` splits `## section` headings into cards
+The analysis tab used to call the Anthropic API straight from the browser with the user's own key. It overlapped
+the app's server AI, so it was removed (user, 12/2): no key card, no "AI 분석 받기", and `dropOldApiKey()` in
+`init()` deletes a key left on the device. The tab keeps the 시간대 · 자주 놓치는 습관 analysis and the server AI cards.
+
+## Growth Prediction: calc vs AI
+
+The 목표 tab's 성장 예측 shows the simple calc (`predCalc`: total checks + average success rate × habits × days)
+labelled "· 계산". "AI로 자세히 읽어보기" (`requestGrowthForecast`) now sends `calc: {now, m3, y1}` to
+`/api/growth-forecast`, and the server asks the model for its own `numbers: {m3, y1, why}` — the same cumulative
+count, read from the record's trend. `sanitizeNumbers()` drops anything below the current total or beyond
+habits × days. The app saves them in the forecast store (`fc.nums`, `{madeAt, now, m3, y1, cm3, cy1, why}`, last 8),
+shows them beside the calc numbers and as a dashed line on the chart, and hides them once 3 months have passed.
+After 3 months / 1 year it shows "계산 · AI · 실제" with which side was closer (`checksUpTo(date)`). The server must be
+redeployed (Render) before the AI numbers appear. Test: `test/predaicheck.mjs`.
 
 ## AI Server Provider
 

@@ -83,7 +83,12 @@ for (const [xp, want] of [[0,'expand'],[120,'pill'],[300,'fill'],[600,'notch'],[
   await page.waitForTimeout(200);
   ok('Lv.4 가 되면 새 모양으로', await styleOf(page), 'notch');
   ok('새 모양이 저장됨', await page.evaluate(() => loadUser().navStyle), 'notch');
-  yes('새 탭바가 열렸다고 알려줌', /새 탭바/.test(await page.textContent('#toast').catch(() => '')), await page.textContent('#toast').catch(() => ''));
+  yes('레벨업 알림은 레벨만', /^레벨 업 — Lv\.4/.test(await page.textContent('#toast').catch(() => '')), await page.textContent('#toast').catch(() => ''));
+  await page.waitForTimeout(900);
+  ok('바 차오를 때 아래 회색 글씨 없음 (12/2)', await page.evaluate(() => ($('lvup-note') || {}).textContent || ''), '');
+  await page.waitForSelector('#lvscreen.open', { timeout: 6000 });
+  yes('새 탭바는 레벨업 화면에서 알려줌', (await page.textContent('#lvs-list')).includes('떠오르는 동그라미'));
+  ok('탭바 움직임 설명 글은 없음', (await page.textContent('#lvs-list')).includes('날아가 내려앉는'), false);
   if (errs.length) R.push({ n:'레벨업 pageerror', pass:false, got:errs.join(' | ') });
   await ctx.close();
 }

@@ -522,6 +522,10 @@
     .lvs-item small { grid-column: 2; font-size: .74rem; color: var(--muted); }
     @keyframes lvsUp { to { opacity: 1; transform: none; } }
     .lvs-next { margin-top: 18px; font-size: .76rem; color: var(--muted); }
+    .pred-grid-ai .pred-val { color: var(--primary); }
+    .pred-ai-why { font-size: .78rem; color: #cfcfcf; margin: 6px 2px 2px; line-height: 1.5; }
+    .pred-ai-none { font-size: .7rem; color: var(--muted); margin: 6px 2px 0; }
+    .pred-ai-grade { font-size: .74rem; color: #cfcfcf; background: #111; border: 1px solid #222; border-radius: 10px; padding: 7px 10px; margin-top: 8px; }
     /* 이번 레벨 동안의 체크 기록 (풀리는 연출 때 이 칸들이 날아가 새 것을 지음) */
     .lvs-rec { width: 100%; margin: -8px 0 22px; }
     .lvs-grid { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 3px; }
@@ -1327,35 +1331,7 @@
 <!-- ===== TAB: ANALYSIS ===== -->
 <div id="tab-analysis" class="tab">
   <div style="font-weight:700;font-size:.98rem;margin-bottom:3px;">AI 맞춤 피드백</div>
-  <div class="section-sub">Claude AI 기반 개인화 분석</div>
-
-  <!-- A: API 키 없을 때 -->
-  <div id="ai-key-setup" class="card ai-key-card" style="display:none;margin-bottom:13px;">
-    <div class="card-title" style="color:var(--primary);">Claude AI 연결</div>
-    <p class="ai-key-desc">이 탭의 AI 분석에만 쓰는 내 Anthropic 키 · AI 비서는 키 없이 사용<br>키는 이 기기에만 저장, 서버로 안 보냄</p>
-    <div class="ai-key-input-wrap">
-      <input id="ai-key-input" type="password" placeholder="sk-ant-api03-..." autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')saveApiKey()"/>
-      <button class="ai-key-toggle" id="ai-key-toggle-btn" onclick="toggleKeyVisibility()">보기</button>
-    </div>
-    <a class="ai-key-link" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">API 키 발급받기 →</a>
-    <p class="ai-key-warn" style="display:flex;align-items:center;gap:5px;"><i data-lucide="triangle-alert" style="width:13px;height:13px;vertical-align:-2px;"></i>공용 기기에서는 사용 후 키를 삭제해주세요.</p>
-    <button class="btn" style="width:100%;margin-top:13px;" onclick="saveApiKey()">저장하고 연결</button>
-  </div>
-
-  <!-- B: API 키 있을 때 -->
-  <div id="ai-control" class="card" style="display:none;margin-bottom:13px;">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-      <div>
-        <div style="font-weight:700;font-size:.9rem;">Claude AI 분석</div>
-        <div id="ai-key-status" style="font-size:.7rem;color:var(--muted);margin-top:2px;"></div>
-      </div>
-      <button class="btn btn-sm btn-outline" onclick="clearApiKey()">키 삭제</button>
-    </div>
-    <button class="btn" id="ai-analyze-btn" style="width:100%;" onclick="requestAIAnalysis()" style="width:100%;display:inline-flex;align-items:center;justify-content:center;gap:7px;"><i class="ai-ico" style="width:16px;height:16px;vertical-align:-2px;"></i>AI 분석 받기</button>
-  </div>
-
-  <!-- C: 결과 영역 -->
-  <div id="ai-feedback"></div>
+  <div class="section-sub">내 기록 기반 분석 · 앱 안 AI</div>
 
   <!-- Gemini 서버 기반 AI 도우미 -->
   <div class="card">
@@ -2860,16 +2836,17 @@ function addXP(amt) {
     // 한 번에 여러 레벨이 올라도 사이 레벨에서 열린 것까지 다 모아요
     for (let lv = before + 1; lv <= after; lv++) {
       const opened = navOnLevelUp(lv), icon = aiIconOnLevelUp(lv);
-      if (opened) unlocked.push({ kind: '탭바', name: opened.name, desc: opened.desc, key: 'nav-' + opened.id });
-      if (icon) unlocked.push({ kind: 'AI 아이콘', name: icon.name, desc: icon.desc, key: 'ai-' + icon.id });
+      // 탭바 · AI 아이콘 · 로딩은 움직임을 글로 설명하지 않아요 (사용자 12/2: 보면 아는 걸 글로 다시 말하지 않기)
+      if (opened) unlocked.push({ kind: '탭바', name: opened.name, key: 'nav-' + opened.id });
+      if (icon) unlocked.push({ kind: 'AI 아이콘', name: icon.name, key: 'ai-' + icon.id });
       const ld = loaderOnLevelUp(lv);
-      if (ld) unlocked.push({ kind: '로딩', name: ld.name, desc: ld.desc, key: 'ld-' + ld.id });
+      if (ld) unlocked.push({ kind: '로딩', name: ld.name, key: 'ld-' + ld.id });
       const uu = loadUser(); unlocked.push(...grantLevelRewards(lv, uu));
       uu.lvAt = uu.lvAt || {}; uu.lvAt[lv] = todayStr();          // 레벨에 오른 날 (이번 레벨 기록 잔디에 씀)
       saveUser(uu);
     }
-    note = unlocked.filter(x => x.kind === '탭바' || x.kind === 'AI 아이콘').map(x => `새 ${x.kind} '${x.name}'`).join(' · ');
-    showToast(`레벨 업 — ${lvLabel(afterInfo)}` + unlocked.map(x => x.kind === '탭바' ? ` · 새 탭바 '${x.name}'가 열렸어요` : ` · 새 AI 아이콘 '${x.name}'`).join(''));
+    // 뭐가 열렸는지는 레벨업 화면 · 풀리는 연출에서 보여줘요. 바가 차오를 때 아래 회색 글씨로 미리 말하지 않기 (사용자 12/2)
+    showToast(`레벨 업 — ${lvLabel(afterInfo)}`);
   }
   flyXP(amt, () => {
     renderTodayLevel(true);
@@ -3697,7 +3674,7 @@ function renderNavPicker() {
   el.innerHTML = NAV_STYLES.map(s => {
     const open = s.lv <= lv;
     return `<button type="button" data-k="nav-${s.id}" class="ns-opt${s.id === cur ? ' on' : ''}" ${open ? `onclick="setNavStyle('${s.id}')"` : 'disabled'}>
-      <b>${s.name}</b><span>${open ? (s.id === cur ? '쓰는 중' : s.desc) : `Lv.${s.lv} ${LVS[s.lv-1].name}에서 열려요`}</span></button>`;
+      <b>${s.name}</b><span>${open ? (s.id === cur ? '쓰는 중' : '') : `Lv.${s.lv} ${LVS[s.lv-1].name}에서 열려요`}</span></button>`;
   }).join('');
 }
 
@@ -3737,7 +3714,7 @@ function renderAiIconPicker() {
     const open = ic.lv <= lv;
     return `<button type="button" data-k="ai-${ic.id}" class="ns-opt ai-opt${ic.id === cur ? ' on' : ''}" ${open ? `onclick="setAiIcon('${ic.id}')"` : 'disabled'}>
       <i class="ai-ico" style="-webkit-mask-image:${aiIconUrl(ic)};mask-image:${aiIconUrl(ic)}"></i>
-      <span style="display:grid;gap:2px;"><b>${ic.name}</b><span>${open ? (ic.id === cur ? '쓰는 중' : ic.desc) : `Lv.${ic.lv} ${LVS[ic.lv-1].name}에서 열려요`}</span></span></button>`;
+      <span style="display:grid;gap:2px;"><b>${ic.name}</b><span>${open ? (ic.id === cur ? '쓰는 중' : '') : `Lv.${ic.lv} ${LVS[ic.lv-1].name}에서 열려요`}</span></span></button>`;
   }).join('');
 }
 // 레벨이 올라 새 아이콘이 열리면 바로 바꿔 끼워요
@@ -3791,7 +3768,7 @@ function renderLoaderPicker() {
   el.innerHTML = LOADERS.map(x => {
     const open = x.lv <= lv;
     return `<button type="button" data-k="ld-${x.id}" class="ns-opt${x.id === cur ? ' on' : ''}" ${open ? `onclick="setLoader('${x.id}')"` : 'disabled'}>
-      <b>${x.name}</b><span>${open ? (x.id === cur ? '쓰는 중' : x.desc) : lvLockText(x.lv)}</span></button>`;
+      <b>${x.name}</b><span>${open ? (x.id === cur ? '쓰는 중' : '') : lvLockText(x.lv)}</span></button>`;
   }).join('');
   $('ld-speed').innerHTML = Object.entries(LOAD_SPEED).map(([k, v]) =>
     `<button type="button" class="ns-opt${k === sp ? ' on' : ''}" onclick="setLoadSpeed('${k}')"><b>${v.name}</b><span>${k === sp ? '쓰는 중' : '로딩 속도'}</span></button>`).join('');
@@ -6317,18 +6294,19 @@ function renderGoals() {
     $('pred-content').innerHTML='<p style="font-size:.83rem;color:#b3f000;opacity:.6;">습관을 추가하면 예측이 표시됩니다.</p>';
     killChart('pred');
   } else {
-    const avg=habits.reduce((s,h)=>s+successRate(h),0)/habits.length;
-    const totChk=habits.reduce((s,h)=>s+Object.keys(h.checked).length,0);
-    const p3m=Math.round(totChk+(avg/100)*habits.length*90);
-    const p1y=Math.round(totChk+(avg/100)*habits.length*365);
+    const { avg, totChk, p3m, p1y } = predCalc(habits);
+    const ai = latestAiNums();
     $('pred-content').innerHTML=`<div class="pred-grid">
-      <div class="pred-item"><div class="pred-val">${p3m}</div><div class="pred-lbl">3개월 예상 완료</div></div>
-      <div class="pred-item"><div class="pred-val">${p1y}</div><div class="pred-lbl">1년 예상 완료</div></div>
-    </div>`;
+      <div class="pred-item"><div class="pred-val">${p3m}</div><div class="pred-lbl">3개월 예상 완료 · 계산</div></div>
+      <div class="pred-item"><div class="pred-val">${p1y}</div><div class="pred-lbl">1년 예상 완료 · 계산</div></div>
+    </div>${aiNumsHtml(ai)}`;
     const ms=[0,30,60,90,180,365];
+    const sets=[{ data:ms.map(m=>Math.round(totChk+(avg/100)*habits.length*m)), borderColor:'#16a34a', backgroundColor:'rgba(22,163,74,0.1)', fill:true, tension:.4, pointRadius:3, pointBackgroundColor:'#16a34a' }];
+    // AI 예측은 점선으로 같은 그래프에 (지금 · 3개월 · 1년 세 점)
+    if (ai) sets.push({ data:[totChk,null,null,ai.m3,null,ai.y1], spanGaps:true, borderColor:'#b3f000', borderDash:[5,4], fill:false, tension:0, pointRadius:3, pointBackgroundColor:'#b3f000' });
     drawChart('pred', 'pred-chart', {
       type:'line',
-      data:{ labels:['현재','1개월','2개월','3개월','6개월','1년'], datasets:[{ data:ms.map(m=>Math.round(totChk+(avg/100)*habits.length*m)), borderColor:'#16a34a', backgroundColor:'rgba(22,163,74,0.1)', fill:true, tension:.4, pointRadius:3, pointBackgroundColor:'#16a34a' }] },
+      data:{ labels:['현재','1개월','2개월','3개월','6개월','1년'], datasets:sets },
       options:{ responsive:true, maintainAspectRatio:false, scales:{ y:{ticks:{font:{size:9}}}, x:{ticks:{font:{size:9}},grid:{display:false}} }, plugins:{legend:{display:false}} }
     });
   }
@@ -6345,6 +6323,46 @@ function renderGoals() {
       <div style="font-size:.73rem;color:var(--primary);font-weight:700;">${ov?ov+'개 일치':'추가'} →</div>
     </div>`;
   }).join('');
+}
+
+// ── 성장 예측: 계산 vs AI (사용자 12/2 '(가)') ──
+// 계산은 지금 속도를 그대로 곱한 값. AI 는 'AI로 자세히 읽어보기' 때 기록의 흐름을 보고 같은 숫자
+// (누적 완료 횟수)를 따로 내요. 날짜와 같이 저장해 두고, 3개월 · 1년이 지나면 실제와 맞춰 봐요.
+function predCalc(habits) {
+  const avg = habits.length ? habits.reduce((s, h) => s + successRate(h), 0) / habits.length : 0;
+  const totChk = habits.reduce((s, h) => s + Object.keys(h.checked).length, 0);
+  return { avg, totChk, p3m: Math.round(totChk + (avg / 100) * habits.length * 90), p1y: Math.round(totChk + (avg / 100) * habits.length * 365) };
+}
+// 지금 보여줄 AI 예측: 가장 최근 것, 단 3개월이 지나면 그건 채점 줄로만 (지금 예측처럼 보이면 헷갈림)
+function latestAiNums() { const a = loadForecast().nums || [], x = a[a.length - 1]; return x && addDaysStr(x.madeAt, 90) > todayStr() ? x : null; }
+function saveAiNums(n, calc) {
+  if (!n || !Number.isFinite(n.m3) || !Number.isFinite(n.y1)) return;
+  const fc = loadForecast(), t = todayStr();
+  fc.nums = (fc.nums || []).filter(x => x.madeAt !== t);
+  fc.nums.push({ madeAt: t, now: calc.now, m3: n.m3, y1: n.y1, cm3: calc.m3, cy1: calc.y1, why: n.why || '' });
+  fc.nums = fc.nums.slice(-8);
+  saveForecast(fc);
+}
+// 그날까지(포함) 체크한 횟수 = 그날의 누적 완료
+function checksUpTo(date) { return loadHabits().reduce((s, h) => s + Object.keys(h.checked).filter(d => d <= date).length, 0); }
+function aiNumsHtml(ai) {
+  const t = todayStr();
+  // 기한이 지난 예측: 계산 · AI · 실제를 나란히 (가장 최근 것 하나씩)
+  const due = [];
+  (loadForecast().nums || []).slice().reverse().forEach(x => {
+    [['m3', 'cm3', 90, '3개월'], ['y1', 'cy1', 365, '1년']].forEach(([k, ck, days, lbl]) => {
+      const end = addDaysStr(x.madeAt, days);
+      if (end > t || due.some(d => d.lbl === lbl)) return;
+      const real = checksUpTo(end), near = Math.abs(x[k] - real) <= Math.abs(x[ck] - real) ? 'AI' : '계산';
+      due.push({ lbl, txt: `${x.madeAt.slice(5).replace('-', '/')}에 본 ${lbl} 뒤 — 계산 ${x[ck]} · AI ${x[k]} · 실제 ${real} (${near} 쪽이 더 가까움)` });
+    });
+  });
+  const checked = due.map(d => `<div class="pred-ai-grade">${esc(d.txt)}</div>`).join('');
+  if (!ai) return checked + `<div class="pred-ai-none">AI 예측 · 'AI로 자세히 읽어보기'에서</div>`;
+  return `<div class="pred-grid pred-grid-ai">
+      <div class="pred-item"><div class="pred-val">${ai.m3}</div><div class="pred-lbl">3개월 · AI</div></div>
+      <div class="pred-item"><div class="pred-val">${ai.y1}</div><div class="pred-lbl">1년 · AI</div></div>
+    </div>${ai.why ? `<div class="pred-ai-why">${esc(ai.why)}</div>` : ''}<div class="pred-ai-none">${ai.madeAt.slice(5).replace('-', '/')} AI 예측</div>${checked}`;
 }
 
 // 새로 받은 예측을 저장. 아직 채점 안 된 옛 예측은 지웁니다
@@ -6418,11 +6436,7 @@ function renderAnalysis() {
   $('n-streak').checked  = notif.streak;
   $('n-event').checked   = notif.event;
 
-  renderAISection();
   const habits=loadHabits();
-  if (!habits.length && !$('ai-feedback').innerHTML) {
-    $('ai-feedback').innerHTML = '<div class="fb-card"><div class="fb-title" style="display:inline-flex;align-items:center;gap:6px;"><i data-lucide="chart-column" style="width:15px;height:15px;"></i>데이터 부족</div><div class="fb-body">습관을 추가하고 기록하면 AI 분석을 받을 수 있어요!</div></div>';
-  }
   // 요일별 성공률은 통계 탭으로 옮겼어요 (renderStats 가 그립니다)
   renderTimeAnalysis(habits);
   renderFailAnalysis(habits);
@@ -6439,190 +6453,9 @@ function getDayRates(habits) {
   return dd.map(d=>d.t?Math.round(d.s/d.t*100):0);
 }
 
-// ── AI ANALYSIS ───────────────────────────────────────────
-const loadApiKey  = () => lsGet(K.ak, null);
-function saveApiKey() {
-  const key = $('ai-key-input').value.trim();
-  if (!key.startsWith('sk-ant-')) { showToast('올바른 API 키 형식이 아니에요 (sk-ant- 로 시작해야 해요)'); return; }
-  lsSet(K.ak, key);
-  showToast('API 키가 저장됐어요!');
-  renderAISection();
-}
-function clearApiKey() {
-  localStorage.removeItem(K.ak);
-  $('ai-feedback').innerHTML = '';
-  renderAISection();
-}
-function toggleKeyVisibility() {
-  const inp = $('ai-key-input'), btn = $('ai-key-toggle-btn');
-  const isHidden = inp.type === 'password';
-  inp.type = isHidden ? 'text' : 'password';
-  btn.textContent = isHidden ? '숨기기' : '보기';
-}
-function renderAISection() {
-  const key = loadApiKey();
-  $('ai-key-setup').style.display = key ? 'none' : 'block';
-  $('ai-control').style.display   = key ? 'block' : 'none';
-  if (key) {
-    const masked = key.slice(0, 12) + '...' + key.slice(-4);
-    $('ai-key-status').textContent = '연결됨: ' + masked;
-  }
-}
-
-function buildAnalysisData() {
-  const habits  = loadHabits();
-  const moods   = loadMoods();
-  const goals   = loadGoals();
-  const fg      = loadFinalGoal();
-  const today   = todayStr();
-  const dayRates = getDayRates(habits);
-
-  const last7 = Array.from({length:7}, (_,i) => {
-    const d = new Date(); d.setDate(d.getDate()-i);
-    return ymd(d);
-  }).reverse();
-
-  const avgSuccessRate = habits.length
-    ? Math.round(habits.reduce((s,h) => s+successRate(h), 0) / habits.length)
-    : 0;
-  const weeklyRate = habits.length
-    ? Math.round(last7.reduce((s,ds) => s + habits.filter(h=>!!h.checked[ds]).length/habits.length*100, 0) / 7)
-    : 0;
-  const todayDone = habits.filter(h => !!h.checked[today]).length;
-
-  const recentMoods = {};
-  Object.entries(moods).sort(([a],[b])=>b.localeCompare(a)).slice(0,14).forEach(([d,m])=>{ recentMoods[d]=m; });
-
-  return {
-    habits: habits.map(h => ({
-      name: h.name,
-      category: h.category || '기타',
-      timeSlot: h.timeSlot || '자유',
-      freq: freqLabel(h),
-      successRate: successRate(h),
-      streak: streakCount(h),
-      streakUnit: streakUnit(h),
-      maxStreak: maxStreak(h),
-      totalChecks: Object.keys(h.checked).length,
-      last7days: last7.map(ds => !!h.checked[ds]),
-    })),
-    moods: recentMoods,
-    goals: goals.map(g => ({ title: g.title, type: g.type, dueDate: g.date||'미설정' })),
-    finalGoal: fg ? { title: fg.title, desc: fg.desc||'' } : null,
-    stats: { totalHabits: habits.length, avgSuccessRate, weeklyRate, dayRates, todayDone, todayTotal: habits.length },
-    today,
-  };
-}
-
-function buildPrompt(d) {
-  const moodLabel = { best:'최고😄', good:'좋음😊', neutral:'보통😐', bad:'나쁨😟', worst:'최악😭' };
-  const dayNames  = ['일','월','화','수','목','금','토'];
-  const habitText = d.habits.map(h =>
-    `- ${h.name}(${h.timeSlot}, ${h.freq}): 성공률 ${h.successRate}%, 현재 ${h.streak}${h.streakUnit} 연속, 최고 ${h.maxStreak}${h.streakUnit}, 최근7일=[${h.last7days.map(v=>v?'O':'X').join('')}]`
-  ).join('\n') || '없음';
-  const moodText = Object.entries(d.moods).map(([date,m])=>`${date}:${moodLabel[m]||m}`).join(', ') || '기록 없음';
-  const goalText = d.goals.map(g=>`- ${g.title}(${g.type==='long'?'장기':g.type==='mid'?'중기':'단기'}, 기한:${g.dueDate})`).join('\n') || '없음';
-  const dayRateText = dayNames.map((dn,i)=>`${dn}:${d.stats.dayRates[i]}%`).join(' ');
-
-  return `당신은 습관 코칭 전문가입니다. 아래 사용자 데이터를 분석하고 한국어로 개인화 피드백을 제공해주세요.
-
-[오늘] ${d.today}
-[습관 ${d.stats.totalHabits}개] 전체평균 ${d.stats.avgSuccessRate}%, 주간평균 ${d.stats.weeklyRate}%, 오늘 ${d.stats.todayDone}/${d.stats.todayTotal}
-${habitText}
-[요일별] ${dayRateText}
-[기분 기록] ${moodText}
-[최종목표] ${d.finalGoal ? d.finalGoal.title + (d.finalGoal.desc?' — '+d.finalGoal.desc:'') : '미설정'}
-[목표]
-${goalText}
-
-아래 5개 섹션을 ## 제목으로 각각 2~4문장씩 작성해주세요. 수치를 적극 활용하고 친근하고 실용적인 톤으로 써주세요.
-
-## 이번 주 성과 요약
-## 습관 개선 조언
-## 기분과 성공률의 관계
-## 다음 주 목표 추천
-## 응원 메시지`;
-}
-
-async function callClaudeAPI(prompt) {
-  const key = loadApiKey();
-  const resp = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': key,
-      'anthropic-version': '2023-06-01',
-      'anthropic-dangerous-allow-browser': 'true',
-    },
-    body: JSON.stringify({
-      model: 'claude-haiku-4-5-20251001',
-      max_tokens: 1200,
-      messages: [{ role: 'user', content: prompt }],
-    }),
-  });
-  if (!resp.ok) {
-    const msgs = { 401:'API 키가 유효하지 않아요. 키를 다시 확인해주세요.', 429:'요청이 너무 많아요. 잠시 후 다시 시도해주세요.' };
-    throw new Error(msgs[resp.status] || `Anthropic 서버 오류예요. 잠시 후 다시 시도해주세요. (${resp.status})`);
-  }
-  const data = await resp.json();
-  return data.content[0].text;
-}
-
-function parseAIResponse(text) {
-  const ICON_MAP = [
-    [/성과|요약/, 'chart-column'], [/개선|조언/, 'lightbulb'], [/기분|상관/, 'smile'],
-    [/목표|추천/, 'target'], [/응원|메시지/, 'sparkles'],
-  ];
-  const sections = text.split(/\n##\s+/).filter(Boolean);
-  if (sections.length <= 1) return [{ icon:'bot', title:'AI 분석 결과', body: text.trim() }];
-  return sections.map(s => {
-    const lines = s.trim().split('\n');
-    const title = lines[0].replace(/^#+\s*/, '').trim();
-    const body  = lines.slice(1).join('\n').trim();
-    const icon  = (ICON_MAP.find(([re]) => re.test(title)) || [,'bot'])[1];
-    return { icon, title, body };
-  });
-}
-
-function renderAILoading() {
-  $('ai-feedback').innerHTML = `<div class="ai-loading"><div class="ai-spinner"></div><div class="ai-loading-txt">Claude가 분석 중이에요...</div></div>`;
-}
-function renderAIError(msg) {
-  $('ai-feedback').innerHTML = `<div class="ai-error"><div class="ai-error-title">⚠ 분석 실패</div><div class="ai-error-body">${esc(msg)}</div></div>`;
-}
-function renderAIResult(sections) {
-  const now = new Date();
-  const ts  = `${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')} 분석`;
-  $('ai-feedback').innerHTML = `<div class="ai-result-meta">${ts}</div>` +
-    sections.map(s => `
-      <div class="ai-section">
-        <div class="ai-section-header">
-          <span class="ai-section-icon"><i data-lucide="${s.icon}"></i></span>
-          <span class="ai-section-title">${esc(s.title)}</span>
-        </div>
-        <div class="ai-section-body">${esc(s.body).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')}</div>
-      </div>`).join('');
-}
-
-async function requestAIAnalysis() {
-  const btn = $('ai-analyze-btn');
-  btn.textContent = '분석 중...';
-  btn.classList.add('btn-loading');
-  renderAILoading();
-  try {
-    const data     = buildAnalysisData();
-    const prompt   = buildPrompt(data);
-    const text     = await callClaudeAPI(prompt);
-    const sections = parseAIResponse(text);
-    renderAIResult(sections);
-    btn.textContent = '✦ 다시 분석하기';
-  } catch(e) {
-    renderAIError(e.message);
-    btn.textContent = '✦ AI 분석 받기';
-  } finally {
-    btn.classList.remove('btn-loading');
-  }
-}
+// 예전엔 여기서 내 Anthropic 키로 Claude 를 직접 불렀어요. 앱 안 AI(서버)와 겹치고 흩어져 있어서 뺐어요 (사용자 12/2).
+// 기기에 남은 키는 앱을 켤 때 지워요 (dropOldApiKey).
+function dropOldApiKey() { try { localStorage.removeItem(K.ak); } catch {} }
 
 function renderDayAnalysis(habits) {
   const rates=getDayRates(habits);
@@ -8669,8 +8502,10 @@ async function requestGrowthForecast(){
   const fc=resolveBets();
   const graded=(fc.bets||[]).filter(b=>b.result==='hit'||b.result==='miss').slice(-4)
     .map(b=>({ madeAt:b.madeAt, say:b.say, result:b.result, detail:b.detail }));
+  const pc=predCalc(habits), calc={ now:pc.totChk, m3:pc.p3m, y1:pc.p1y };
   try{
     const out=await aiCall('/api/growth-forecast',{
+      calc,
       trackedDays: allDates.size,
       pastBets: graded,
       habits: habits.map(h=>({
@@ -8698,6 +8533,8 @@ async function requestGrowthForecast(){
         ${out.cheer?`<div class="pred-ai-cheer">${esc(out.cheer).replace(/\n/g,'<br>')}</div>`:''}
       </div>`;
     saveBet(out.bet, habits);
+    saveAiNums(out.numbers, calc);
+    if (out.numbers) renderGoals();      // 계산 옆에 AI 숫자 · 그래프 점선
     renderBets();
     if(typeof lucide!=='undefined') lucide.createIcons();
   }catch(err){
@@ -8905,6 +8742,7 @@ function initPWA() {
   updateHdrXP();
   navApply(navStyleNow(), true);   // 탭바 모양 (레벨에 따라 열린 것)
   aiIconApply();                   // AI 아이콘 (레벨에 따라 열린 것)
+  dropOldApiKey();                 // 분석 탭 내 키 기능을 뺐으니 남은 키도 지움 (12/2)
   render();
   armExitGuard();         // 뒤로가기 두 번이어야 나가게 (창 기록보다 먼저 쌓아요)
   if (!openShortcut()) restoreLastTab();      // 잠깐 나갔다 온 거면 보던 탭으로 되돌려놔요

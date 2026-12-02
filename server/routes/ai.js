@@ -183,7 +183,7 @@ export function filterHabitNotes(arr, names) {
 
 // ── 9. 성장 예측 (숫자만 늘려 잡는 대신, 패턴을 읽어 해석) ──
 router.post('/growth-forecast', async (req, res) => {
-  const { habits, goals, finalGoal, trackedDays, pastBets } = req.body || {};
+  const { habits, goals, finalGoal, trackedDays, pastBets, calc } = req.body || {};
   if (!need(res, Array.isArray(habits) && habits.length, '예측하려면 습관이 하나는 있어야 해요.')) return;
   try {
     const names = new Set(habits.map(h => h.name));
@@ -198,7 +198,8 @@ router.post('/growth-forecast', async (req, res) => {
  "keep":[{"habit":"습관 이름","why":"잘 굳고 있는 이유 한 문장"}],
  "focus":"지금 딱 하나만 바꾼다면 무엇을 어떻게 (2문장)",
  "cheer":"할 수 있다는 근거를 기록에서 찾아 건네는 말 (1~2문장)",
- "bet":{"habit":"습관 이름","kind":"streak|rate|break","n":숫자,"days":7~30,"say":"예측 한 문장"}
+ "bet":{"habit":"습관 이름","kind":"streak|rate|break","n":숫자,"days":7~30,"say":"예측 한 문장"},
+ "numbers":{"m3":숫자,"y1":숫자,"why":"앱 계산과 다르게 본 이유 한 문장"}
 }
 
 [뻔한 말을 피하는 법 — 가장 중요]
@@ -241,6 +242,15 @@ router.post('/growth-forecast', async (req, res) => {
 - 안전하게 맞을 예측(이미 이룬 것)은 하지 마라. 반반쯤 되는 걸 걸어라.
 - 기록이 2주 미만이면 bet 을 null 로 둬라.
 
+[숫자 예측 — numbers]
+앱은 "지금까지 누적 완료 + 평균 성공률 × 습관 수 × 날짜"로 3개월 · 1년 뒤 누적 완료 횟수를 단순 계산한다
+(아래 "앱 계산"). 너는 같은 숫자(누적 완료 횟수)를 기록의 흐름을 보고 따로 예측해라.
+- m3 = 3개월(90일) 뒤 누적 완료 횟수, y1 = 1년(365일) 뒤 누적 완료 횟수. 정수.
+- 지금 누적보다 작을 수 없고, 습관 수 × 날짜보다 많이 늘 수 없다.
+- 계산과 같게 낼 거면 굳이 내지 말고, 기록에서 읽히는 흐름(무너지는 조짐, 굳어 가는 것, 빈도가 과한 것)이
+  있을 때 그만큼 다르게 내라. why 에 그 이유를 숫자 근거와 함께 한 문장.
+- 기록이 2주 미만이면 numbers 를 null 로 둬라.
+
 [동기부여 — cheer]
 마지막에 힘이 되는 말 한두 마디. 말투나 형식은 네가 알아서 해라.
 지켜야 할 건 둘뿐이다.
@@ -273,7 +283,7 @@ ${habitText}
 
 목표:
 ${goalText}
-최종 목표: ${finalGoal && finalGoal.title ? finalGoal.title : '미설정'}${betText ? `
+최종 목표: ${finalGoal && finalGoal.title ? finalGoal.title : '미설정'}${calcText(calc)}${betText ? `
 
 지난 예측 채점:
 ${betText}` : ''}`;
@@ -286,9 +296,27 @@ ${betText}` : ''}`;
       focus: String(out.focus || '').slice(0, 300),
       cheer: String(out.cheer || '').slice(0, 400),   // 줄바꿈으로 끊어 치는 문체라 좀 넉넉하게
       bet: sanitizeBet(out.bet, names),
+      numbers: sanitizeNumbers(out.numbers, calc, habits.length),
     });
   } catch (e) { fail(res, e); }
 });
+
+function calcText(calc) {
+  if (!calc || !Number.isFinite(Number(calc.now))) return '';
+  return `\n\n앱 계산 (누적 완료 횟수): 지금 ${Math.round(calc.now)} → 3개월 뒤 ${Math.round(calc.m3)} · 1년 뒤 ${Math.round(calc.y1)}`;
+}
+
+// AI 의 3개월 · 1년 숫자 예측. 지금 누적보다 작거나, 하루에 습관을 다 해도 못 닿는 숫자면 버린다.
+export function sanitizeNumbers(n, calc, habitCount) {
+  if (!n || typeof n !== 'object' || !calc) return null;
+  const now = Math.round(Number(calc.now)), hc = Math.max(1, Math.round(Number(habitCount) || 1));
+  const m3 = Math.round(Number(n.m3)), y1 = Math.round(Number(n.y1));
+  if (![now, m3, y1].every(Number.isFinite)) return null;
+  if (m3 < now || y1 < m3) return null;
+  if (m3 > now + hc * 90 || y1 > now + hc * 365) return null;
+  const why = String(n.why || '').slice(0, 160).trim();
+  return { m3, y1, why };
+}
 
 // AI 가 내놓은 예측을 앱이 채점할 수 있는 형태로만 통과시킨다.
 // 없는 습관 이름이나 이상한 숫자가 들어오면 채점이 불가능해지므로 통째로 버린다.
