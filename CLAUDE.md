@@ -6,6 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - 한국어로 답변
 - 코드 짜기 전에 뭘 할지 먼저 알려주고 시작
+- **실행하기 전에 "이렇게 · 저렇게 만들 거다"를 한 번 더 말하고 사용자 확인을 받은 뒤 시작** (사용자 12/2)
 - 내가 이해 못 한 것 같으면 다시 설명해주기
 - 막힐 때는 검색이나 추측 말고 솔직히 모른다고 말하기
 
