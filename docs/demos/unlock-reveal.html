@@ -1,0 +1,302 @@
+<title>레벨업 풀리는 연출</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE everyday — 우리 앱 화면을 그대로 흉내 낸 데모
+   IDEA 레벨업 화면의 빛나는 공이 새 기능 자리로 가서 그걸 '지어' 놓는다
+   PICTURE 폰 화면 하나(우리 앱) 안에서 벌어지는 연출
+   COLOUR 앱과 같음: 바탕 #0a0a0a, 카드 #141414, 라임 #b3f000, 잔디 초록 단계
+   TYPE 시스템 산세리프(앱의 Pretendard 대신)
+   LAYOUT 위에 방식 · 속도 고르기, 아래 폰 화면. 넓으면 둘이 나란히 */
+:root{color-scheme:dark;--bg:#050505;--app:#0a0a0a;--card:#141414;--line:#262626;--ink:#f2f2f2;--muted:#8a8a8a;--lime:#b3f000;--g1:#0e4429;--g2:#006d32;--g3:#26a641;--g4:#39d353}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;overflow-x:clip}
+.wrap{display:grid;gap:20px;padding-block:20px 40px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:980px;margin:0 auto}
+@media(min-width:820px){.wrap{grid-template-columns:minmax(0,1fr) 400px;align-items:start}}
+h1{font-size:26px;line-height:1.15;letter-spacing:-.02em;margin:4px 0 6px}
+.lead{color:var(--muted);margin:0 0 16px}
+.grp{margin-bottom:16px}
+.grp b{display:block;font-size:13px;color:var(--muted);font-weight:600;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 14px;font:inherit;font-size:14px;cursor:pointer;min-height:40px}
+.chip.on{background:var(--lime);color:#000;border-color:var(--lime);font-weight:700}
+.go{width:100%;border:0;border-radius:14px;background:var(--lime);color:#000;font:inherit;font-weight:800;font-size:16px;padding:14px;cursor:pointer}
+.desc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:14px;color:#cfcfcf;margin-top:14px}
+.desc p{margin:0 0 6px}
+.desc p:last-child{margin:0}
+/* 폰 화면 */
+.phone{position:relative;width:100%;max-width:400px;height:760px;margin:0 auto;border-radius:30px;border:1px solid #222;background:var(--app);overflow:hidden}
+.scr{position:absolute;inset:0;overflow-y:auto;padding:0 14px 110px}
+.hd{position:sticky;top:0;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:18px 4px 12px;background:rgba(10,10,10,.9);border-bottom:1px solid var(--line);margin:0 -14px 14px;padding-inline:18px}
+.hd strong{font-size:19px;letter-spacing:-.02em}
+.badge{border:1px solid #3a4a00;color:var(--lime);background:#141a00;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700}
+.tab{display:none}
+.tab.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.ct{font-size:13px;font-weight:700;color:#cfcfcf;margin-bottom:10px;display:flex;justify-content:space-between}
+.ct span{color:var(--muted);font-weight:500}
+.bar{height:8px;border-radius:9px;background:#222;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--lime);border-radius:9px;width:30%}
+.hab{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #1d1d1d}
+.hab:first-of-type{border-top:0}
+.ck{width:26px;height:26px;border-radius:50%;border:2px solid #333}
+.ck.d{background:var(--lime);border-color:var(--lime)}
+.grass{display:grid;grid-template-columns:repeat(14,1fr);gap:3px;margin-top:12px}
+.grass i{aspect-ratio:1;border-radius:3px;background:#1c1c1c}
+.grass i.l1{background:var(--g1)}.grass i.l2{background:var(--g2)}.grass i.l3{background:var(--g3)}.grass i.l4{background:var(--g4)}
+.gcap{font-size:12px;color:var(--muted);margin-top:6px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.opt{position:relative;border:1px solid var(--line);border-radius:12px;padding:10px;background:#101010;min-height:84px}
+.opt .pv{height:22px;border-radius:6px;background:linear-gradient(90deg,#222 0 40%,#2c2c2c 40% 70%,#222 70%);margin-bottom:8px}
+.opt b{display:block;font-size:13px}
+.opt small{display:block;font-size:12px;color:var(--muted)}
+.opt.sel{border-color:var(--lime);box-shadow:inset 0 0 0 1px var(--lime)}
+.opt.lock{opacity:.45}
+.opt.lock::after{content:"🔒︎";position:absolute;right:9px;top:8px;font-size:12px;filter:grayscale(1)}
+.opt.slot{opacity:1;border-style:dashed;border-color:#2a2a2a;background:transparent}
+.opt.slot>*{visibility:hidden}
+.opt.slot::after{content:none}
+.opt.ghost{opacity:1;border-style:dashed;border-color:#3a3a3a;background:#0d0d0d}
+.opt.ghost .pv{background:#1b1b1b}
+.opt.ghost b,.opt.ghost small{color:transparent;background:#1b1b1b;border-radius:4px;width:70%}
+.opt.ghost small{width:45%;margin-top:4px}
+.opt.ghost::after{content:"Lv.7";filter:none;color:#555;font-weight:700}
+.new{position:absolute;right:8px;top:-9px;background:var(--lime);color:#000;font-size:11px;font-weight:800;border-radius:999px;padding:1px 8px}
+.nav{position:absolute;left:14px;right:14px;bottom:14px;height:62px;border-radius:24px;background:#151515;border:1px solid #232323;display:flex;align-items:center;justify-content:space-around;z-index:4}
+.nav span{font-size:13px;color:#777;padding:9px 14px;border-radius:16px}
+.nav span.on{background:var(--lime);color:#000;font-weight:700}
+/* 레벨업 */
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.6);z-index:6;display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity .25s}
+.dim.on{opacity:1;pointer-events:auto}
+.zing{width:78%;background:#151515;border:1px solid #2a2a2a;border-radius:18px;padding:18px;text-align:center}
+.zing .lv{font-size:30px;font-weight:800;letter-spacing:-.02em;margin-bottom:10px}
+.zing .bar{height:12px}
+.sheet{position:absolute;left:0;right:0;bottom:0;top:0;z-index:7;background:#0c0c0c;transform:translateY(105%);transition:transform .45s cubic-bezier(.2,.8,.2,1);padding:40px 22px 24px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.sheet.on{transform:none}
+.ball{width:92px;height:92px;border-radius:50%;background:radial-gradient(circle at 38% 34%,#f4ffc9 0,#d7ff4d 22%,var(--lime) 48%,#4d6a00 100%);box-shadow:0 0 40px 8px rgba(179,240,0,.35);margin:20px 0 22px}
+.sheet h2{font-size:34px;margin:0;letter-spacing:-.02em}
+.sheet .sub{color:var(--muted);margin:4px 0 22px}
+.unl{width:100%;text-align:left;background:#151515;border:1px solid #2a2a2a;border-radius:14px;padding:12px 14px}
+.unl small{color:var(--lime);font-weight:700;font-size:12px}
+.sheet .ok{margin-top:auto;width:100%;border:0;border-radius:14px;background:var(--lime);color:#000;font:inherit;font-weight:800;padding:15px;cursor:pointer}
+.fx{position:absolute;inset:0;z-index:8;pointer-events:none;overflow:hidden}
+.fx .flyer{position:absolute;border-radius:50%;background:radial-gradient(circle at 38% 34%,#f4ffc9 0,#d7ff4d 22%,var(--lime) 48%,#4d6a00 100%);box-shadow:0 0 30px 6px rgba(179,240,0,.4)}
+.fx .ring{position:absolute;border:2px solid var(--lime);border-radius:50%}
+.fx .cell{position:absolute;border-radius:3px}
+.fx .cap{position:absolute;background:#000;border:1px solid #3a4a00;color:var(--lime);font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.fx .sweep{position:absolute;border-radius:12px;background:linear-gradient(0deg,rgba(179,240,0,0) 0,rgba(179,240,0,.35) 45%,rgba(179,240,0,.0) 100%)}
+.leaf{position:absolute;width:22px;height:30px}
+.toast{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);background:#1d1d1d;border:1px solid #333;border-radius:999px;padding:8px 14px;font-size:13px;white-space:nowrap;z-index:9;opacity:0;transition:opacity .3s}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.sheet,.dim,.toast{transition:none}}
+</style>
+
+<div class="wrap">
+  <section>
+    <h1>레벨업 뒤 풀리는 연출</h1>
+    <p class="lead">레벨업 화면에서 확인을 누르면 새로 열린 자리로 가서 그게 만들어지는 모습. 앱 말고 데모 화면</p>
+    <div class="grp"><b>방식</b><div class="chips" id="modes"></div></div>
+    <div class="grp"><b>속도</b><div class="chips" id="speeds"></div></div>
+    <button class="go" id="go">레벨업 해 보기</button>
+    <div class="desc" id="desc"></div>
+  </section>
+
+  <div class="phone" id="ph">
+    <div class="scr" id="scr">
+      <div class="hd"><strong>HABIT</strong><span class="badge" id="hdlv">Lv.6 신화</span></div>
+      <div class="tab on" id="t-today">
+        <div class="card"><div class="ct">Lv.6 신화 <span>다음 레벨까지 10 XP</span></div><div class="bar"><i id="tbar" style="width:98%"></i></div></div>
+        <div class="card">
+          <div class="ct">오늘의 습관 <span>2/3</span></div>
+          <div class="hab"><i class="ck d"></i>물 2L 마시기</div>
+          <div class="hab"><i class="ck d"></i>책 20쪽</div>
+          <div class="hab"><i class="ck"></i>스트레칭 10분</div>
+        </div>
+        <div class="card"><div class="ct">오늘의 기분</div><div class="bar"><i style="width:60%;background:#444"></i></div></div>
+      </div>
+      <div class="tab" id="t-growth">
+        <div class="card"><div class="ct" id="glv">Lv.7 <span>다음 레벨까지 640 XP</span></div><div class="bar"><i style="width:3%"></i></div>
+          <div class="grass" id="grass"></div><div class="gcap">이번 레벨 동안 체크한 날 · 진한 칸</div></div>
+        <div class="card"><div class="ct">로딩 모양 <span>레벨로 열림</span></div><div class="opts" id="opts"></div></div>
+        <div class="card"><div class="ct">탭바 모양 <span>6개 모두 열림</span></div><div class="bar"><i style="width:100%;background:#333"></i></div></div>
+      </div>
+    </div>
+    <div class="nav"><span id="n-today" class="on">오늘</span><span>하루</span><span>통계</span><span id="n-growth">성장</span></div>
+    <div class="dim" id="dim"><div class="zing"><div class="lv" id="zlv">Lv.6</div><div class="bar"><i id="zbar" style="width:96%"></i></div></div></div>
+    <div class="sheet" id="sheet">
+      <div class="ball" id="ball"></div>
+      <h2>Lv.7</h2>
+      <div class="sub">지금까지 41일 · 습관 체크 118번</div>
+      <div class="unl"><small>새로 열린 것</small><div>로딩 모양 · 흐림 한 번에</div></div>
+      <button class="ok" id="ok">확인</button>
+    </div>
+    <div class="fx" id="fx"></div>
+    <div class="toast" id="toast">로딩 모양 '흐림 한 번에' 열림 · 바로 쓰는 중</div>
+  </div>
+</div>
+
+<script>
+{
+const MODES = [
+  { id: 'A', name: 'A 씨앗', d: '레벨업 화면의 빛나는 공이 날아가 씨앗처럼 떨어지고, 그 자리에서 새 칸이 싹트듯 자라남' },
+  { id: 'B', name: 'B 내 기록', d: '이번 레벨 동안 체크한 날(잔디 칸)이 하나씩 날아가 새 칸을 조립. 노력으로 지었다는 게 보이게' },
+  { id: 'AB', name: 'A+B', d: '공이 씨앗처럼 떨어져 내 체크 칸들로 터지고, 그 칸들이 새 칸을 조립 (Claude 추천)' },
+  { id: 'C', name: 'C 실루엣', d: '다음에 열릴 자리가 평소에도 흐린 실루엣으로 있다가, 레벨업하면 빛이 차오르며 살아남' }
+];
+const SPEEDS = [{ id: 1, name: '보통' }, { id: 1.9, name: '느리게' }];
+const OPTS = [['빛줄기', 'Lv.1 · 쓰는 중', 1], ['흐림 한 번에', 'Lv.7', 7], ['흐림 차례로', 'Lv.8', 8], ['막대 밑줄', 'Lv.9', 9], ['타자', 'Lv.10', 10], ['모자이크', 'Lv.11', 11]];
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let mode = 'AB', SP = 1, busy = false;
+const $ = id => document.getElementById(id);
+const ph = $('ph'), scr = $('scr'), fx = $('fx');
+
+// 잔디: 8주 × 7일 → 14열 4줄. 이번 레벨 동안 체크한 날은 진한 칸 (시드 고정)
+let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const levels = Array.from({ length: 56 }, (_, i) => { const r = rnd(); return i < 24 ? (r < .5 ? 1 : 0) : (r < .25 ? 0 : r < .5 ? 2 : r < .8 ? 3 : 4); });
+$('grass').innerHTML = levels.map(l => `<i class="${l ? 'l' + l : ''}"></i>`).join('');
+
+function chips(el, list, cur, set) {
+  el.innerHTML = list.map(x => `<button class="chip${x.id === cur ? ' on' : ''}" data-id="${x.id}">${x.name}</button>`).join('');
+  el.onclick = e => { const b = e.target.closest('.chip'); if (!b || busy) return; set(b.dataset.id); };
+}
+function paintUI() {
+  chips($('modes'), MODES, mode, v => { mode = v; reset(); paintUI(); });
+  chips($('speeds'), SPEEDS, SP, v => { SP = +v; paintUI(); });
+  const m = MODES.find(x => x.id === mode);
+  $('desc').innerHTML = `<p><b>${m.name}</b> — ${m.d}</p><p>순서: 오늘 탭 → 레벨 바 지잉 → 레벨업 화면 → <b>확인 누르기</b> → 성장 탭 로딩 모양 칸에서 연출</p>`;
+}
+function paintOpts(state) {
+  $('opts').innerHTML = OPTS.map(([n, s, lv], i) => {
+    let c = 'opt';
+    if (i === 0) c += state === 'done' ? '' : ' sel';
+    else if (i === 1) c += state === 'locked' ? (mode === 'C' ? ' ghost' : ' lock') : state === 'slot' ? ' slot' : ' sel';
+    else c += ' lock';
+    return `<div class="${c}" id="o${i}"><div class="pv"></div><b>${n}</b><small>${i === 1 && state === 'done' ? 'Lv.7 · 쓰는 중' : i === 0 && state === 'done' ? 'Lv.1' : s}</small>${i === 1 && state === 'done' ? '<span class="new">새로 열림</span>' : ''}</div>`;
+  }).join('');
+}
+function tab(name) {
+  ['today', 'growth'].forEach(t => { $('t-' + t).classList.toggle('on', t === name); $('n-' + t).classList.toggle('on', t === name); });
+  scr.scrollTop = 0;
+}
+function reset() {
+  fx.innerHTML = ''; tab('today'); paintOpts('locked');
+  $('tbar').style.width = '98%'; $('hdlv').textContent = 'Lv.6 신화';
+  $('sheet').classList.remove('on'); $('dim').classList.remove('on'); $('toast').classList.remove('on');
+  $('ball').style.visibility = '';
+}
+const wait = ms => new Promise(r => setTimeout(r, ms * SP));
+const anim = (el, kf, d, o = {}) => el.animate(kf, { duration: d * SP, easing: o.e || 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards', delay: (o.delay || 0) * SP }).finished;
+const box = el => { const a = el.getBoundingClientRect(), p = ph.getBoundingClientRect(); return { x: a.left - p.left, y: a.top - p.top, w: a.width, h: a.height }; };
+const put = (cls, b, style = '') => { const e = document.createElement('div'); e.className = cls; e.style.cssText = `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;${style}`; fx.appendChild(e); return e; };
+
+async function run() {
+  if (busy) return; busy = true; reset(); $('go').textContent = '다시 보기';
+  await wait(350);
+  // 1. 레벨 바 지잉 (지금 앱 연출을 짧게)
+  $('dim').classList.add('on'); const zb = $('zbar'); zb.style.transition = 'none'; zb.style.width = '96%'; $('zlv').textContent = 'Lv.6';
+  await wait(250); zb.style.transition = `width ${.6 * SP}s ease-in`; zb.style.width = '100%';
+  await wait(650); $('zlv').textContent = 'Lv.7'; anim($('zlv'), [{ transform: 'scale(.7)' }, { transform: 'scale(1.2)' }, { transform: 'scale(1)' }], 380);
+  zb.style.transition = 'none'; zb.style.width = '0%'; zb.offsetWidth; zb.style.transition = `width ${.5 * SP}s`; zb.style.width = '3%';
+  await wait(900); $('dim').classList.remove('on');
+  $('hdlv').textContent = 'Lv.7'; $('tbar').style.width = '3%';
+  // 2. 레벨업 화면 → 확인 기다림
+  $('sheet').classList.add('on');
+  await new Promise(r => { $('ok').onclick = r; });
+  await unlock();
+  busy = false;
+}
+
+async function unlock() {
+  const fromBall = box($('ball'));
+  const useBall = mode === 'A' || mode === 'AB';
+  let flyer;
+  if (useBall && !RM) { flyer = put('flyer', fromBall); $('ball').style.visibility = 'hidden'; }
+  $('sheet').classList.remove('on');
+  await wait(260);
+  tab('growth'); paintOpts(mode === 'C' ? 'locked' : 'locked');
+  await wait(380);
+  const tile = $('o1'), T = box(tile);
+  if (RM) { paintOpts('done'); return toast(); }
+
+  if (mode !== 'C') { await anim(tile, [{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(6px)' }], 300); paintOpts('slot'); }
+  const tgt = $('o1'), cx = T.x + T.w / 2, cy = T.y + T.h / 2;
+  let land = { x: cx, y: cy };
+
+  if (useBall) {
+    // 공이 휘어 날아가며 작아짐 → 씨앗
+    const s0 = fromBall, ex = cx - s0.x - s0.w / 2, ey = cy - s0.y - s0.h / 2;
+    const midX = ex * .45, midY = Math.min(ey, 0) - 120;
+    await anim(flyer, [
+      { transform: 'translate(0,0) scale(1)' },
+      { transform: `translate(${midX}px,${midY}px) scale(.55)`, offset: .45 },
+      { transform: `translate(${ex}px,${ey}px) scale(.16)` }
+    ], 900, { e: 'cubic-bezier(.45,.05,.55,.95)' });
+    flyer.remove();
+    const ring = put('ring', { x: cx - 10, y: cy - 10, w: 20, h: 20 });
+    anim(ring, [{ transform: 'scale(.4)', opacity: 1 }, { transform: 'scale(5)', opacity: 0 }], 650).then(() => ring.remove());
+  }
+
+  if (mode === 'A') {
+    // 싹이 트고 칸이 아래에서 자라 올라옴
+    const leaves = [-1, 1].map(s => { const l = put('leaf', { x: cx - 11, y: T.y + T.h - 30, w: 22, h: 30 });
+      l.innerHTML = `<svg viewBox="0 0 22 30" width="22" height="30"><path d="M11 30 C11 20 11 14 11 10" stroke="#b3f000" stroke-width="2" fill="none"/><path d="M11 12 C${11 + s * 2} 4 ${11 + s * 10} 2 ${11 + s * 10} 2 C${11 + s * 10} 9 ${11 + s * 5} 13 11 12Z" fill="#b3f000"/></svg>`;
+      l.style.transformOrigin = '50% 100%'; return l; });
+    await Promise.all(leaves.map((l, i) => anim(l, [{ transform: 'scale(0)' }, { transform: 'scale(1.15)' }, { transform: 'scale(1)' }], 420, { delay: i * 90 })));
+    paintOpts('done'); const t2 = $('o1');
+    await Promise.all([
+      anim(t2, [{ clipPath: 'inset(100% 0 0 0 round 12px)' }, { clipPath: 'inset(0 0 0 0 round 12px)' }], 650),
+      ...leaves.map(l => anim(l, [{ transform: 'translateY(0)', opacity: 1 }, { transform: `translateY(${-T.h + 24}px)`, opacity: 0 }], 650))
+    ]);
+    leaves.forEach(l => l.remove());
+  }
+
+  if (mode === 'B' || mode === 'AB') {
+    // 이번 레벨 체크 칸들로 조립. B 는 잔디판에서, A+B 는 씨앗이 떨어진 자리에서 터져 나옴
+    const src = [...document.querySelectorAll('#grass i')].map((e, i) => ({ e, l: levels[i] })).filter(o => o.l >= 2);
+    const n = src.length, gap = 3, cols = Math.ceil(Math.sqrt(n * T.w / T.h)), rows = Math.ceil(n / cols);
+    const cw = (T.w - gap * (cols + 1)) / cols, chh = (T.h - gap * (rows + 1)) / rows;
+    const cap = put('cap', { x: T.x, y: T.y - 30, w: 'auto', h: 'auto' }); cap.style.width = cap.style.height = '';
+    cap.textContent = `이번 레벨 체크 ${n}일로 짓는 중`;
+    anim(cap, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], 250);
+    const COL = { 2: '#006d32', 3: '#26a641', 4: '#39d353' };
+    const flights = src.map((o, i) => {
+      const s = mode === 'B' ? box(o.e) : { x: land.x - 4, y: land.y - 4, w: 8, h: 8 };
+      const c = put('cell', s, `background:${COL[o.l]}`);
+      const tx = T.x + gap + (i % cols) * (cw + gap), ty = T.y + gap + Math.floor(i / cols) * (chh + gap);
+      const kf = mode === 'B'
+        ? [{ transform: 'translate(0,0)', width: s.w + 'px', height: s.h + 'px' }, { transform: `translate(${tx - s.x}px,${ty - s.y}px)`, width: cw + 'px', height: chh + 'px' }]
+        : (() => { const a = i / n * Math.PI * 2, r = 46 + (i % 3) * 14; return [
+            { transform: 'translate(0,0)', width: '8px', height: '8px', opacity: 0 },
+            { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r}px)`, width: '9px', height: '9px', opacity: 1, offset: .4 },
+            { transform: `translate(${tx - s.x}px,${ty - s.y}px)`, width: cw + 'px', height: chh + 'px', opacity: 1 }]; })();
+      return anim(c, kf, mode === 'B' ? 620 : 900, { delay: i * (mode === 'B' ? 26 : 12), e: 'cubic-bezier(.3,.7,.2,1)' }).then(() => c);
+    });
+    const cells = await Promise.all(flights);
+    // 칸들이 붙으며 진짜 화면으로
+    paintOpts('done'); const t2 = $('o1'); t2.style.opacity = 0;
+    await Promise.all(cells.map(c => anim(c, [{ borderRadius: '3px', filter: 'brightness(1)' }, { borderRadius: '0', filter: 'brightness(1.8)' }], 220)));
+    anim(t2, [{ opacity: 0 }, { opacity: 1 }], 360); t2.style.opacity = '';
+    await Promise.all(cells.map((c, i) => anim(c, [{ opacity: 1 }, { opacity: 0 }], 380, { delay: (i % cols) * 18 })));
+    cells.forEach(c => c.remove());
+    anim(cap, [{ opacity: 1 }, { opacity: 0 }], 300, { delay: 400 }).then(() => cap.remove());
+  }
+
+  if (mode === 'C') {
+    // 실루엣 안으로 빛이 아래서 차오르고 진짜 내용으로
+    const sw = put('sweep', T);
+    await anim(sw, [{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], 700, { e: 'ease-in-out' });
+    paintOpts('done');
+    await anim(sw, [{ opacity: 1 }, { opacity: 0 }], 400);
+    sw.remove();
+  }
+  const fin = $('o1');
+  anim(fin, [{ transform: 'scale(1)' }, { transform: 'scale(1.05)' }, { transform: 'scale(1)' }], 380);
+  const r2 = put('ring', { x: T.x, y: T.y, w: T.w, h: T.h }, 'border-radius:12px');
+  anim(r2, [{ transform: 'scale(1)', opacity: .9 }, { transform: 'scale(1.12)', opacity: 0 }], 600).then(() => r2.remove());
+  toast();
+}
+function toast() { const t = $('toast'); t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 2200); }
+
+$('go').onclick = run;
+paintUI(); reset();
+}
+</script>

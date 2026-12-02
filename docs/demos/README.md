@@ -16,6 +16,7 @@ claude.ai 아티팩트로 올렸던 데모 페이지의 원본이에요. 작업 
 | `skeleton-today.html` | 오늘 탭이 버벅일 때 실루엣으로 먼저 표시, 로딩 방식 8가지 후보 (11/30 사용자 아이디어) — 6가지는 앱에 넣음(레벨 해금), Flip Tiles · Comet Outline 은 따로 고치기 | https://claude.ai/artifact/QHTatzWYxPdvQq7ucwZh7V |
 | `sunset-print.html` | 노을 3안 판화: 색면 · 동네 실루엣 · 색판 교체 | https://claude.ai/artifact/DsvbjM4TVQkskVUcw6drLn |
 | `themes.html` | 테마 6개 · 1안 카드형 / 2안 풍경형 | https://claude.ai/artifact/Vo1zAhV4co89dxTiqkCWsm |
+| `unlock-reveal.html` | 레벨업 뒤 새 기능 자리에서 풀리는 연출 4가지: A 씨앗 · B 내 체크 기록 칸으로 조립 · A+B · C 실루엣 (12/2) | https://claude.ai/artifact/VJog3gvVQdYASxeLmhxMHx |
 | `neural-weave-4.html` | Neural Weave 4차: 일반 신경망 모양, 점 크기 같고 안 움직임, 2D/3D(끌어서 회전), 한 번에 한 갈래씩 순서대로 — **보류** (11/26 "나중에 하자") | https://claude.ai/artifact/VXwUD8MFYz1wb6y2ZcovYB |
 | `real-glass.html` | 진짜 유리 A: 앱 화면 위 유리(SVG 필터 굴절 · 무지개 · 서리 · 빛), 크롬 계열만 — 사용자 "퀄리티 살짝 아쉬움" | https://claude.ai/artifact/FoFQJJrCRkfXYcf9ZQ8roc |
 | `glass-3d.html` | 진짜 유리 B: WebGL 3D 유리 물체(구슬 · 렌즈 · 도넛 · 알약), 굴절 올리면 뒤집힘, 끌어서 이동 · 회전 | https://claude.ai/artifact/Brd2RNsduZ4xRnESJh2zYU |
