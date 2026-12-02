@@ -238,7 +238,9 @@ effect on purpose (user, 11/30: "하이테크놀로지로 로딩 없이 되는 �
 of the tab with skeletons: `ldBars()` turns each card's text lines, inputs, buttons, images and dots into gray
 bars, and `ldBg()` blends see-through card backgrounds down to a solid color so real text doesn't show through.
 The layer is appended **inside the tab** (`.tab.ld-on` is `position: relative`), because the tab is mid-slide
-when it appears and viewport coordinates would land ~20px off. `pointer-events: none`, so taps still work.
+when it appears and viewport coordinates would land ~20px off. The tab also starts at `scale(0.99)` (`tabIn`), so every
+measured rect is divided by the tab's current scale (`TR.width / tab.offsetWidth`); without it the cover came out
+~4px short and the lime `+ 추가` button showed at its edge (user, 12/2). `pointer-events: none`, so taps still work.
 `LOADERS` (`user.loader`): 빛줄기 Lv.1 (default) · 흐림 한 번에 Lv.7 (cards 0.0801s apart, user's exact pick) ·
 흐림 차례로 Lv.8 · 막대 밑줄 Lv.9 · 타자 Lv.10 · 모자이크 Lv.11. The mosaic redraws the card onto a hidden canvas
 (`ldRaster`: backgrounds, borders, real text), then shrinks and enlarges it without smoothing (`ldPixelate`) so

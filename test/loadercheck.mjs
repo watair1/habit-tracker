@@ -57,6 +57,15 @@ async function open(seed, force) {
   await p.evaluate(() => switchTab('today'));
   await p.waitForTimeout(500);
   yes('느리게면 0.5초에도 아직 로딩 중', await p.evaluate(() => !!document.querySelector('.ld-layer .ld-blk:not(.gone)')));
+  // 사용자 12/2: 탭이 99% 크기에서 커지며 들어올 때 잰 덮개가 작아서 '+ 추가' 초록 버튼 끝이 비침
+  const gap = await p.evaluate(() => {
+    const kids = [...document.querySelectorAll('#tab-today > *')].filter(e => getComputedStyle(e).display !== 'none' && !e.classList.contains('ld-layer'));
+    const blks = [...document.querySelectorAll('.ld-layer .ld-blk')];
+    const bar = document.querySelector('#tab-today > .add-bar'), i = kids.filter(e => { const r = e.getBoundingClientRect(); return r.height > 16 && r.bottom > 0 && r.top < innerHeight; }).indexOf(bar);
+    const a = bar.getBoundingClientRect(), c = blks[i].getBoundingClientRect();
+    return Math.max(Math.abs(a.left - c.left), Math.abs(a.right - c.right), Math.abs(a.top - c.top), Math.abs(a.bottom - c.bottom));
+  });
+  yes('덮개가 추가 줄을 딱 맞게 덮음 (초록 안 비침)', gap < 0.6, gap);
 }
 
 // Lv.7 에 오르면 '흐림 한 번에'가 열리고 바로 바뀜, 레벨업 화면에도 나옴

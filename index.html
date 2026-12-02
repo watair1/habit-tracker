@@ -3737,13 +3737,17 @@ function playLoader(name) {
   // 층은 탭 안에 붙여요: 탭이 미끄러지며 들어오는 중이라 화면 좌표로 붙이면 카드와 어긋남
   tab.classList.add('ld-on');
   const TR = tab.getBoundingClientRect();
+  // 탭은 99% 크기에서 커지며 들어와요(tabIn). 그 순간 잰 화면 크기를 그대로 쓰면 덮개가 1% 작아져서
+  // 오른쪽 · 아래 끝으로 초록 버튼이 비침 (사용자 12/2) → 탭 안 좌표(배율 빼고)로 바꿔요
+  const s = (tab.offsetWidth && TR.width / tab.offsetWidth) || 1;
   const layer = document.createElement('div'); layer.className = 'ld-layer ld-' + mode;
   const items = blocks.map(b => {
     const B = b.getBoundingClientRect(), cs = getComputedStyle(b);
+    const L = { width: B.width / s, height: B.height / s };
     const blk = document.createElement('div'); blk.className = 'ld-blk';
-    Object.assign(blk.style, { left: (B.left - TR.left) + 'px', top: (B.top - TR.top) + 'px', width: B.width + 'px', height: B.height + 'px', background: ldBg(b), borderRadius: cs.borderRadius });
-    const bars = ldBars(b, B);
-    if (mode === 'mosaic') blk.appendChild(ldGlitter(B, bars));
+    Object.assign(blk.style, { left: (B.left - TR.left) / s + 'px', top: (B.top - TR.top) / s + 'px', width: L.width + 'px', height: L.height + 'px', background: ldBg(b), borderRadius: cs.borderRadius });
+    const bars = ldBars(b, B).map(o => ({ ...o, x: o.x / s, y: o.y / s, w: o.w / s, h: o.h / s }));
+    if (mode === 'mosaic') blk.appendChild(ldGlitter(L, bars));
     else blk.innerHTML = bars.map(o => `<i style="left:${o.x}px;top:${o.y}px;width:${o.w}px;height:${o.h}px;${o.round ? 'border-radius:50%' : ''}"></i>`).join('');
     layer.appendChild(blk);
     return { b, B, blk, bars };
