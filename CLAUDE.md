@@ -291,6 +291,18 @@ placeholder ball until the app symbol is chosen at design time), the level, real
 closes itself. `prefers-reduced-motion` skips the animations and opens the screen directly. Level rewards
 (쉬는 날 패스, 노력, later 새 기능) are pushed into `unlocked` by `grantLevelRewards`. Tapping the 오늘 level bar opens the 성장 tab.
 
+The level screen also shows **this level's real check record** (`levelRecord(lv)`): one cell per day from the day the
+previous level was reached (`user.lvAt[lv]`, stamped by `addXP` from 12/2 on; at most 8 weeks) to today, shaded like the
+stats heatmap (`hm-0..3`). Levels reached before `lvAt` existed fall back to the last 4 weeks and say "최근 4주". Its 확인
+runs `lvsConfirm()` (user, 12/2 — "A+B"): the glowing ball and the record cells with a check are cloned into a fixed
+`.unl-fx` layer before the sheet closes, the 성장 tab slides in (`_swCommit`, so no loading effect), the first unlocked
+item's spot is scrolled to (`data-k` on picker buttons: `nav-<id>`, `ai-<id>`, `ld-<id>`; 쉬는 날 패스 / 노력 go to the
+"가진 것" line `#g-owned` under the level card, `owned-rest` / `owned-effort`), the ball arcs there and drops like a seed
+(ring), the record cells fly in after it, line up in the spot's shape ("체크한 N일로 짓는 중"), merge, and the real item
+appears. Every unlocked item then gets a transient "새로 열림" badge (`.lv-new`). A small underlined gray **Skip** near
+the bottom (`.unl-skip`) ends it at once. `prefers-reduced-motion` just switches tab, scrolls and badges. Unlocked
+entries carry `key` for this. Demo of the candidates: `docs/demos/unlock-reveal.html`. Test: `test/unlockcheck.mjs`.
+
 XP rules (user, 11/29 — counted, not per-item, so making more habits/goals/todos is not a farm):
 - Habits: a day is worth `DAY_HABIT_XP` 40 split across the habits that existed that day (`habitShareXP`);
   최소 버전 is half. Everything goes through `awardHabitXP` and the `paid[date]` ledger. All done +20 (`dayBonus`).

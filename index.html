@@ -522,6 +522,23 @@
     .lvs-item small { grid-column: 2; font-size: .74rem; color: var(--muted); }
     @keyframes lvsUp { to { opacity: 1; transform: none; } }
     .lvs-next { margin-top: 18px; font-size: .76rem; color: var(--muted); }
+    /* 이번 레벨 동안의 체크 기록 (풀리는 연출 때 이 칸들이 날아가 새 것을 지음) */
+    .lvs-rec { width: 100%; margin: -8px 0 22px; }
+    .lvs-grid { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 3px; }
+    .lvs-grid i { aspect-ratio: 1; border-radius: 3px; }
+    .lvs-rec small { display: block; margin-top: 6px; font-size: .72rem; color: var(--muted); text-align: left; }
+    .unl-fx { position: fixed; inset: 0; z-index: 400; pointer-events: none; overflow: hidden; }
+    .unl-fx .ufx-ball { position: absolute; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #efffb0, var(--primary) 45%, #5f8500 100%); box-shadow: 0 0 34px 6px rgba(179,240,0,.35); }
+    .unl-fx .ufx-ring { position: absolute; border: 2px solid var(--primary); border-radius: 50%; }
+    .unl-fx .ufx-cell { position: absolute; border-radius: 3px; }
+    .unl-fx .ufx-cap { position: absolute; background: #000; border: 1px solid #3a4a00; color: var(--primary); font-size: .72rem; font-weight: 700; border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+    .unl-skip { position: fixed; left: 50%; bottom: calc(110px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 401; background: none; border: 0; padding: 10px 16px;
+      color: #8a8a8a; font: inherit; font-size: .8rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .lv-new { position: relative; }
+    .lv-new::after { content: "새로 열림"; position: absolute; right: 6px; top: -8px; background: var(--primary); color: #000; font-size: .62rem; font-weight: 800; border-radius: 999px; padding: 1px 7px; }
+    .g-owned { margin-top: 10px; font-size: .76rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 10px; }
+    .g-owned span { padding: 2px 0; }
+    .g-owned .lv-new::after { position: static; display: inline-block; margin-left: 6px; vertical-align: 1px; }
     .lvs-ok { margin-top: auto; width: 100%; height: 54px; border: none; border-radius: 16px; background: var(--primary); color: #000; font: inherit; font-size: 1rem; font-weight: 800; cursor: pointer; }
     .lvs-in > .lvs-next { margin-bottom: 24px; }
     @media (prefers-reduced-motion: reduce) { .lvs-k, .lvs-title, .lvs-sub, .lvs-item, .lvs-sym span { opacity: 1 !important; transform: none !important; animation: none !important; } }
@@ -1218,6 +1235,7 @@
     <div class="lv-name" id="g-lname">새싹</div>
     <div class="xp-bar-lg"><div class="xp-fill-lg" id="g-xp-bar" style="width:0%"></div></div>
     <div class="xp-info"><span id="g-xp-cur">0 XP</span><span id="g-xp-next">다음 레벨까지 100 XP</span></div>
+    <div class="g-owned" id="g-owned"></div>
   </div>
   <div class="card" id="ns-card">
     <div class="card-title">탭바 모양</div>
@@ -2842,11 +2860,13 @@ function addXP(amt) {
     // 한 번에 여러 레벨이 올라도 사이 레벨에서 열린 것까지 다 모아요
     for (let lv = before + 1; lv <= after; lv++) {
       const opened = navOnLevelUp(lv), icon = aiIconOnLevelUp(lv);
-      if (opened) unlocked.push({ kind: '탭바', name: opened.name, desc: opened.desc });
-      if (icon) unlocked.push({ kind: 'AI 아이콘', name: icon.name, desc: icon.desc });
+      if (opened) unlocked.push({ kind: '탭바', name: opened.name, desc: opened.desc, key: 'nav-' + opened.id });
+      if (icon) unlocked.push({ kind: 'AI 아이콘', name: icon.name, desc: icon.desc, key: 'ai-' + icon.id });
       const ld = loaderOnLevelUp(lv);
-      if (ld) unlocked.push({ kind: '로딩', name: ld.name, desc: ld.desc });
-      const uu = loadUser(); unlocked.push(...grantLevelRewards(lv, uu)); saveUser(uu);
+      if (ld) unlocked.push({ kind: '로딩', name: ld.name, desc: ld.desc, key: 'ld-' + ld.id });
+      const uu = loadUser(); unlocked.push(...grantLevelRewards(lv, uu));
+      uu.lvAt = uu.lvAt || {}; uu.lvAt[lv] = todayStr();          // 레벨에 오른 날 (이번 레벨 기록 잔디에 씀)
+      saveUser(uu);
     }
     note = unlocked.filter(x => x.kind === '탭바' || x.kind === 'AI 아이콘').map(x => `새 ${x.kind} '${x.name}'`).join(' · ');
     showToast(`레벨 업 — ${lvLabel(afterInfo)}` + unlocked.map(x => x.kind === '탭바' ? ` · 새 탭바 '${x.name}'가 열렸어요` : ` · 새 AI 아이콘 '${x.name}'`).join(''));
@@ -2958,9 +2978,9 @@ function grantLevelRewards(lv, u) {          // 그 레벨에 도착했을 때 �
   const got = [];
   const before = u.restPass || 0;
   u.restPass = Math.min(REST_MAX, before + 1);
-  got.push({ kind: '쉬는 날 패스', name: u.restPass > before ? `+1 (지금 ${u.restPass}개)` : `가득 참 (${REST_MAX}개)`, desc: '하루 놓쳐도 연속 기록이 안 끊기게' });
-  if (lv === EFFORT_LV.medium) got.push({ kind: '노력', name: "'보통'", desc: 'AI 가 조금 더 생각' });
-  if (lv === EFFORT_LV.high) got.push({ kind: '노력', name: "'깊게'", desc: 'AI 가 깊이 생각 (느림)' });
+  got.push({ kind: '쉬는 날 패스', name: u.restPass > before ? `+1 (지금 ${u.restPass}개)` : `가득 참 (${REST_MAX}개)`, desc: '하루 놓쳐도 연속 기록이 안 끊기게', key: 'owned-rest' });
+  if (lv === EFFORT_LV.medium) got.push({ kind: '노력', name: "'보통'", desc: 'AI 가 조금 더 생각', key: 'owned-effort' });
+  if (lv === EFFORT_LV.high) got.push({ kind: '노력', name: "'깊게'", desc: 'AI 가 깊이 생각 (느림)', key: 'owned-effort' });
   return got;
 }
 // 쉬는 날로 바꿀 수 있는 가장 최근 놓친 날 (최근 3일, 오늘 제외). 없으면 null
@@ -3015,9 +3035,10 @@ function openLevelScreen(info, unlocked) {
       <div class="lvs-k">LEVEL UP</div>
       <div class="lvs-title" id="lvs-title"></div>
       <div class="lvs-sub" id="lvs-sub"></div>
+      <div class="lvs-rec" id="lvs-rec"></div>
       <div class="lvs-list" id="lvs-list"></div>
       <div class="lvs-next" id="lvs-next"></div>
-      <button type="button" class="lvs-ok" onclick="closeModal('lvscreen')">확인</button>
+      <button type="button" class="lvs-ok" id="lvs-ok" onclick="lvsConfirm()">확인</button>
     </div>`;
     document.body.appendChild(el);
   }
@@ -3031,9 +3052,122 @@ function openLevelScreen(info, unlocked) {
         `<div class="lvs-item" style="animation-delay:${0.35 + i * 0.18}s"><b>${esc(x.kind)}</b><span>${esc(x.name)}</span>${x.desc ? `<small>${esc(x.desc)}</small>` : ''}</div>`).join('')
     : (nx ? `<div class="lvs-h">다음에 열리는 것</div><div class="lvs-item" style="animation-delay:.35s"><b>Lv.${nx.lv}</b><span>${esc(nx.kind)} '${esc(nx.name)}'</span></div>` : '');
   $('lvs-next').textContent = `다음 레벨까지 ${info.nextMin - (loadUser().xp || 0)} XP`;
+  const rec = levelRecord(info.lv);
+  $('lvs-rec').innerHTML = rec.days.length ? `<div class="lvs-grid">${rec.days.map(d =>
+      `<i class="hm-${d.lvl}" data-done="${d.lvl ? 1 : 0}"></i>`).join('')}</div><small>${rec.label} · 체크한 날 ${rec.done}일</small>` : '';
+  _lvsUnlocked = unlocked;
   el.classList.remove('show'); void el.offsetWidth;
   openModal('lvscreen');
   requestAnimationFrame(() => el.classList.add('show'));
+}
+
+// 이번 레벨 동안의 체크 기록: 바로 전 레벨에 오른 날부터 오늘까지 (최대 8주).
+// 오른 날을 저장하기 전(12/2 이전) 레벨이면 기록이 없어서 최근 4주로 대신하고 그렇게 적어요.
+function levelRecord(lv) {
+  const u = loadUser(), from = u.lvAt && u.lvAt[lv - 1], t = todayStr(), habits = loadHabits();
+  const start = from && from <= t ? (dayDiff(from, t) > 55 ? addDaysStr(t, -55) : from) : addDaysStr(t, -27);
+  const days = [];
+  for (let d = start; d <= t; d = addDaysStr(d, 1)) {
+    const hs = habits.filter(h => (h.createdAt || '') <= d);
+    const r = hs.length ? hs.filter(h => !!h.checked[d]).length / hs.length : 0;
+    days.push({ d, lvl: r >= 1 ? 3 : r >= .5 ? 2 : r > 0 ? 1 : 0 });
+  }
+  return { days, done: days.filter(x => x.lvl).length, label: from ? '이번 레벨 동안' : '최근 4주' };
+}
+function dayDiff(a, b) { return Math.round((parseYmd(b) - parseYmd(a)) / 864e5); }
+
+// ── 레벨업 뒤 풀리는 연출 (A+B, 사용자 12/2) ──
+// 확인을 누르면 새로 열린 자리로 가서: 레벨업 화면의 빛나는 공이 휘어 날아가 씨앗처럼 떨어지고(A),
+// 이번 레벨 동안 체크한 날 칸들이 레벨업 화면에서 날아와 그 자리를 짓고(B), "새로 열림"이 붙어요.
+// 아래쪽 작은 Skip 글씨로 건너뛰기. 움직임 줄이기면 연출 없이 바로 그 자리로.
+let _lvsUnlocked = [], _unl = null;
+function unlockTargetEl(key) {
+  return key ? document.querySelector(`#tab-growth [data-k="${key}"]`) : null;
+}
+function markNewUnlocks(list) {
+  list.forEach(x => { const el = unlockTargetEl(x.key); if (el) el.classList.add('lv-new'); });
+}
+async function lvsConfirm() {
+  const list = _lvsUnlocked || []; _lvsUnlocked = [];
+  const first = list.find(x => x.key);
+  const sym = document.querySelector('#lvscreen .lvs-sym span');
+  const cells = [...document.querySelectorAll('#lvs-rec i[data-done="1"]')];
+  if (!first || REDUCED || typeof Element.prototype.animate !== 'function' || !sym) {
+    closeModal('lvscreen');
+    if (first) { gotoTab('growth'); markNewUnlocks(list); const el = unlockTargetEl(first.key); if (el) el.scrollIntoView({ block: 'center' }); }
+    return;
+  }
+  // 레벨업 화면이 닫히기 전에 공과 기록 칸을 연출 층으로 옮겨 둬요
+  const fx = document.createElement('div'); fx.className = 'unl-fx'; document.body.appendChild(fx);
+  const skip = document.createElement('button'); skip.type = 'button'; skip.className = 'unl-skip'; skip.textContent = 'Skip';
+  document.body.appendChild(skip);
+  const run = _unl = { fx, skip, stop: false };
+  const put = (cls, r, bg) => { const e = document.createElement('div'); e.className = cls;
+    e.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;${bg ? 'background:' + bg : ''}`; fx.appendChild(e); return e; };
+  const ball = put('ufx-ball', sym.getBoundingClientRect());
+  const flying = cells.map(c => put('ufx-cell', c.getBoundingClientRect(), getComputedStyle(c).backgroundColor));
+  const end = () => {
+    if (run.done) return; run.done = true; run.stop = true;
+    fx.getAnimations({ subtree: true }).forEach(a => a.cancel());
+    fx.remove(); skip.remove(); if (_unl === run) _unl = null;
+    const el = unlockTargetEl(first.key);
+    if (el) { el.style.visibility = ''; el.style.opacity = ''; }
+    markNewUnlocks(list);
+  };
+  skip.onclick = end;
+  const A = (el, kf, ms, o = {}) => run.stop ? Promise.resolve() :
+    el.animate(kf, { duration: ms, easing: o.e || 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards', delay: o.delay || 0 }).finished.catch(() => {});
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  try {
+    closeModal('lvscreen');
+    // 성장 탭이 옆에서 미끄러져 들어와요 (일부러 보여주는 로딩 없이)
+    if (!$('tab-growth').classList.contains('active')) { _swCommit = true; gotoTab('growth'); }
+    const tab = $('tab-growth');
+    tab.animate([{ transform: 'translateX(48px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    const el = unlockTargetEl(first.key);
+    if (!el) return end();
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    await wait(480); if (run.stop) return;
+    const T = el.getBoundingClientRect(), cx = T.left + T.width / 2, cy = T.top + T.height / 2;
+    el.style.visibility = 'hidden';
+    // A: 공이 휘어 날아가 작아지며 씨앗으로 떨어짐. 기록 칸들은 공을 뒤따라 바로 출발 (떠서 내용을 가리지 않게)
+    const b = ball.getBoundingClientRect(), ex = cx - (b.left + b.width / 2), ey = cy - (b.top + b.height / 2);
+    const seed = A(ball, [{ transform: 'translate(0,0) scale(1)' },
+      { transform: `translate(${ex * .45}px,${Math.min(ey, 0) - 110}px) scale(.55)`, offset: .45 },
+      { transform: `translate(${ex}px,${ey}px) scale(.14)` }], 850, { e: 'cubic-bezier(.45,.05,.55,.95)' }).then(() => {
+        ball.remove(); if (run.stop) return;
+        const ring = put('ufx-ring', { left: cx - 10, top: cy - 10, width: 20, height: 20 });
+        A(ring, [{ transform: 'scale(.4)', opacity: 1 }, { transform: 'scale(5)', opacity: 0 }], 600).then(() => ring.remove());
+      });
+    // B: 내 기록 칸들이 날아와 그 자리를 지음
+    const n = flying.length;
+    if (!n) await seed;
+    if (n) {
+      const cap = document.createElement('div'); cap.className = 'ufx-cap';
+      cap.textContent = `체크한 ${n}일로 짓는 중`; cap.style.left = T.left + 'px'; cap.style.top = Math.max(8, T.top - 28) + 'px'; fx.appendChild(cap);
+      A(cap, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], 250);
+      const gap = 3, cols = Math.max(1, Math.ceil(Math.sqrt(n * T.width / T.height))), rows = Math.ceil(n / cols);
+      const cw = (T.width - gap * (cols + 1)) / cols, ch = (T.height - gap * (rows + 1)) / rows;
+      const per = Math.max(8, Math.min(26, 700 / n));
+      await Promise.all([seed, ...flying.map((c, i) => {
+        const r = c.getBoundingClientRect(), tx = T.left + gap + (i % cols) * (cw + gap), ty = T.top + gap + Math.floor(i / cols) * (ch + gap);
+        return A(c, [{ transform: 'translate(0,0)', width: r.width + 'px', height: r.height + 'px' },
+          { transform: `translate(${tx - r.left}px,${ty - r.top}px)`, width: cw + 'px', height: ch + 'px' }], 760, { delay: 260 + i * per, e: 'cubic-bezier(.3,.7,.2,1)' });
+      })]);
+      if (run.stop) return;
+      await Promise.all(flying.map(c => A(c, [{ borderRadius: '3px', filter: 'brightness(1)' }, { borderRadius: '0px', filter: 'brightness(1.7)' }], 200)));
+      el.style.visibility = ''; el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 340 });
+      await Promise.all(flying.map((c, i) => A(c, [{ opacity: 1 }, { opacity: 0 }], 360, { delay: (i % cols) * 16 })));
+      A(cap, [{ opacity: 1 }, { opacity: 0 }], 260);
+    } else {
+      el.style.visibility = '';
+      await A(el, [{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], 600);
+    }
+    if (run.stop) return;
+    markNewUnlocks(list);
+    el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.04)' }, { transform: 'scale(1)' }], { duration: 360 });
+    await wait(380);
+  } finally { if (!run.done) end(); }
 }
 
 // ── ACHIEVEMENTS ─────────────────────────────────────────
@@ -3562,7 +3696,7 @@ function renderNavPicker() {
   const lv = lvInfo(loadUser().xp || 0).lv, cur = navStyleNow();
   el.innerHTML = NAV_STYLES.map(s => {
     const open = s.lv <= lv;
-    return `<button type="button" class="ns-opt${s.id === cur ? ' on' : ''}" ${open ? `onclick="setNavStyle('${s.id}')"` : 'disabled'}>
+    return `<button type="button" data-k="nav-${s.id}" class="ns-opt${s.id === cur ? ' on' : ''}" ${open ? `onclick="setNavStyle('${s.id}')"` : 'disabled'}>
       <b>${s.name}</b><span>${open ? (s.id === cur ? '쓰는 중' : s.desc) : `Lv.${s.lv} ${LVS[s.lv-1].name}에서 열려요`}</span></button>`;
   }).join('');
 }
@@ -3601,7 +3735,7 @@ function renderAiIconPicker() {
   const lv = lvInfo(loadUser().xp || 0).lv, cur = aiIconNow();
   el.innerHTML = AI_ICONS.map(ic => {
     const open = ic.lv <= lv;
-    return `<button type="button" class="ns-opt ai-opt${ic.id === cur ? ' on' : ''}" ${open ? `onclick="setAiIcon('${ic.id}')"` : 'disabled'}>
+    return `<button type="button" data-k="ai-${ic.id}" class="ns-opt ai-opt${ic.id === cur ? ' on' : ''}" ${open ? `onclick="setAiIcon('${ic.id}')"` : 'disabled'}>
       <i class="ai-ico" style="-webkit-mask-image:${aiIconUrl(ic)};mask-image:${aiIconUrl(ic)}"></i>
       <span style="display:grid;gap:2px;"><b>${ic.name}</b><span>${open ? (ic.id === cur ? '쓰는 중' : ic.desc) : `Lv.${ic.lv} ${LVS[ic.lv-1].name}에서 열려요`}</span></span></button>`;
   }).join('');
@@ -3656,7 +3790,7 @@ function renderLoaderPicker() {
   const lv = lvInfo(loadUser().xp || 0).lv, cur = loaderNow(), sp = loadSpeedNow();
   el.innerHTML = LOADERS.map(x => {
     const open = x.lv <= lv;
-    return `<button type="button" class="ns-opt${x.id === cur ? ' on' : ''}" ${open ? `onclick="setLoader('${x.id}')"` : 'disabled'}>
+    return `<button type="button" data-k="ld-${x.id}" class="ns-opt${x.id === cur ? ' on' : ''}" ${open ? `onclick="setLoader('${x.id}')"` : 'disabled'}>
       <b>${x.name}</b><span>${open ? (x.id === cur ? '쓰는 중' : x.desc) : lvLockText(x.lv)}</span></button>`;
   }).join('');
   $('ld-speed').innerHTML = Object.entries(LOAD_SPEED).map(([k, v]) =>
@@ -5264,6 +5398,9 @@ function renderGrowth() {
   $('g-xp-bar').style.width  = info.pct + '%';
   $('g-xp-cur').textContent  = `${u.xp} XP`;
   $('g-xp-next').textContent = info.nextMin ? `다음 레벨까지 ${info.nextMin - u.xp} XP` : '최고 레벨! 🎉';
+  // 레벨로 받은 것 중 고르는 칸이 없는 것 (풀리는 연출이 여기로 와요)
+  const eff = info.lv >= EFFORT_LV.high ? '깊게' : info.lv >= EFFORT_LV.medium ? '보통' : '빠르게';
+  $('g-owned').innerHTML = `<span data-k="owned-rest">쉬는 날 패스 ${u.restPass || 0}개</span><span data-k="owned-effort">AI 노력 '${eff}'까지</span>`;
 
   $('ach-grid').innerHTML = ACHS.map(a => {
     const ok = u.achievements.includes(a.id);
