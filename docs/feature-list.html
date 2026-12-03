@@ -39,6 +39,16 @@ h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;margin:0 0 6px}
 .note{margin-top:28px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;color:#cfcfcf;font-size:14px}
 .note b{color:var(--ink)}
 .hide{display:none}
+.row.has{cursor:pointer}
+.row .cd{font-size:11.5px;font-weight:700;color:#000;background:#e5e5e5;border-radius:6px;padding:1px 7px;white-space:nowrap}
+.card{grid-column:1/-1;margin-top:8px;border-top:1px dashed #2c2c2c;padding-top:8px;display:none}
+.row.open .card{display:block}
+.card h4{margin:10px 0 3px;font-size:12.5px;color:var(--lime);font-weight:800}
+.card h4:first-child{margin-top:0}
+.card p{margin:0;font-size:13.5px;color:#dcdcdc;line-height:1.5}
+.card ul{margin:0;padding-left:18px;font-size:13.5px;color:#dcdcdc;line-height:1.5}
+.card q{display:block;quotes:none;background:#0f0f0f;border-left:3px solid #555;padding:5px 9px;margin:4px 0;color:#f2f2f2;font-size:13.5px}
+.card q small{display:block;color:var(--muted);font-size:11.5px}
 </style>
 
 <div class="wrap">
@@ -46,7 +56,7 @@ h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;margin:0 0 6px}
   <p class="lead">지금까지 "한다"로 정한 것 전부 · 조금이라도 다르면 따로 한 줄 · 계획 1단계 (12/3, 3판). 번호는 11/29 아이디어 80개 번호.</p>
   <div class="band" id="band"></div>
   <div class="legend" id="legend"></div>
-  <div class="tools"><button class="chip" id="onlyLink">돈 · 보상에 연결된 것만</button><button class="chip" id="onlyQ">Claude 가 짐작한 것만</button><button class="chip" id="all">모두 보기</button></div>
+  <div class="tools"><button class="chip" id="onlyLink">돈 · 보상에 연결된 것만</button><button class="chip" id="onlyQ">Claude 가 짐작한 것만</button><button class="chip" id="onlyCard">카드 있는 것만</button><button class="chip" id="all">모두 보기</button></div>
   <div id="secs"></div>
   <div class="note">
     <p style="margin:0 0 6px"><b>표시 뜻</b> — <span class="lk">연결</span> XP · 코인 · 레벨 같은 보상 고리에 엮이는 것. 나머지는 <b>독립 기능</b>(혼자 돌아가도 됨). <span class="q">확인</span> 단계나 연결 여부를 Claude 가 짐작해서 넣은 것.</p>
@@ -311,10 +321,83 @@ const SECS = [
   ['내 API 키로 받는 분석', '', '12/2 앱에서 뺌', 'no'],
  ]],
 ];
+// 기능 정의 카드 — 다른 대화를 몰라도 읽히게. 사용자 원문은 고치지 않고 그대로(맞춤법 포함). 모르는 건 '안 정한 것'에
+const CARDS = {
+ '코인 모으기': {
+  def: '습관 · 할 일 등을 해내면 쌓이는 앱 안 화폐. 진짜 돈이 아님. XP 와 따로 모았다가 쓰고, 잃을 수도 있음',
+  said: [['11/30', '습관이나ㅡ할일 할때마다 ㅓㅔ코안주고 마션이나 레벨올랐을때도 주고 어떤 분여 성장했을따도 주는 삭으로'], ['11/30', '우리 돈 싯 템이 있잖아!이거 가자고 적용해도 좋겠네 당연히 살지 돈은 아니고'], ['12/1', '코인 그렇게 해']],
+  ok: ['습관: 하루 몫 10 코인을 그날 습관 수로 나눔. 습관이 5개 미만이면 5로 나눔', '그날 습관을 다 하면 +5', '연속 7 / 30 / 100일에 +20 / +80 / +300', '주간 달성률 80% 이상이면 +15', '성공률 50% 미만인 습관을 해낸 날은 그 습관 몫 2배', '하루 상한 40', '새 습관은 만든 지 3일 지나야 코인'],
+  diff: ['XP: 쌓이기만 하고 줄지 않음, 레벨을 올림 / 코인: 쓰면 줄고 벌로 잃기도 함', '11/26 "AI 를 코인으로 쓰기"는 철회됨. 코인은 AI 사용과 상관없음'],
+  open: ['할 일 · 미션 · 레벨업 · 분야 성장 때도 줄지와 얼마 (11/30 사용자가 말했지만 숫자는 습관 쪽만 정해짐)', '연속 보너스가 하루 상한 40 안에 드는지', '코인 잔액을 어디에 보여줄지']
+ },
+ '코인 꼼수 막기 7가지': {
+  def: '습관을 많이 · 쉽게 만들어 코인을 불리는 꼼수를 막는 규칙들',
+  said: [['12/1', '숙성기간 3일정도만 그리고ㅜ몫을 하면 하나만 해서ㅜ하나만 체크하고 벋아가는 꼼수가ㅡ있을수도 있어서 멏가부터 몫으로 하는그런게ㅡ있어야 할듯 5가정도가 적당할듯?어쨋든 저거를 다하디']],
+  ok: ['7가지 다: ① 하루 몫 나누기 ② 연속에만 주기 ③ 새 습관 숙성 기간 ④ 주간 달성률로 주기 ⑤ 힘든 습관은 더 ⑥ 하루 상한 ⑦ 섞기(매일 조금 + 가끔 크게)', '숙성 3일', '습관 5개부터 몫으로 나눔 (하나만 두고 하나만 체크해 통째로 받기 막기)'],
+  diff: ['XP 도 같은 이유로 개수가 아니라 비율로 줌 (11/29)'],
+  open: ['① 매일 몫과 ② 연속에만 주기는 ⑦ 섞기로 같이 쓰는 것으로 Claude 가 이해함 — 맞는지 확인']
+ },
+ '코인으로 꾸미기': {
+  def: '모은 코인으로 마스코트 소품이나 풍경에 놓을 것을 사는 것',
+  said: [['12/1', '이득은 마스쿠트 풍경꾸미기랑(그리고 ㅅㅂ gpt가 수달이 예라고 말했는데 왜 그러는겨?) 스킵권(존나 비싸게) 친구는 고려로 하고']],
+  ok: ['코인 쓰는 곳 중 하나', '마스코트 동물은 미정 (GPT 의 수달은 예시일 뿐)'],
+  diff: ['레벨업 때 보상 둘 중 하나 고르기: 레벨업하면 공짜로 하나 고름 / 꾸미기: 코인으로 삼'],
+  open: ['무엇을 파는지 (마스코트 · 풍경이 얼굴 단계라 아직 없음)', '값', '레벨업 때 못 고른 쪽을 코인으로 살 수 있게 할지 (12/1 Claude 제안, 사용자 결정 없음)']
+ },
+ '스킵권': {
+  def: '쉬는 날 패스를 코인으로 사는 것',
+  said: [['12/1', '스킵권(존나 비싸게)']],
+  ok: ['500 코인 (Claude 안 그대로 — 하루 15~20 코인 벌면 한 달쯤)', '쉬는 날 패스는 놓친 뒤 3일 안에 골라 쓰는 지금 방식 그대로'],
+  diff: ['쉬는 날 패스(있음): 레벨마다 +1 공짜, 최대 5 / 스킵권: 같은 패스를 코인으로 삼'],
+  open: ['산 것도 최대 5개 안에 드는지', '500 이 실제로 써 보면 맞는지']
+ },
+ '내가 만든 보상': {
+  def: '사용자가 보상과 값을 직접 정해 두고(예: "치킨 시켜 먹기 300코인") 코인으로 사는 것',
+  said: [['12/1', '벌이ㅡ있어야 사람들이 함 우리도 절반 잃기 하자 근데 뭘 못하면 절반을 잃게ㅡ할까 그리고 니가 말한다로 다하자'], ['설명', 'Claude 가 다른 앱 사례(Habitica 의 "넷플릭스 1시간 50골드")에서 가져오자고 한 것에 "니가 말한다로 다하자"']],
+  ok: ['보상과 값은 사용자가 정함', '습관의 "다 하면 나한테 줄 보상"과 이어짐'],
+  diff: ['다 하면 나한테 줄 보상(있음): 습관을 완료하면 바로 알림, 코인 안 씀 / 내가 만든 보상: 코인으로 사는 나만의 가게'],
+  open: ['두 기능을 어떻게 잇는지 (습관 보상을 가게에 올리기 등)', '산 보상을 "썼다"고 표시하는지', '값에 상한을 둘지']
+ },
+ '배당: 습관 주가선': {
+  def: '배당 = 옛 이름 거래소. 실천 기록을 주식 시장처럼 보여 주는 화면 묶음이고, 그중 하나. 습관마다 실천 추세가 주가처럼 오르내리는 선. 진짜 돈 아님',
+  said: [['11/30', '우리 돈 싯 템이 있잖아!이거 가자고 적용해도 좋겠네 당연히 살지 돈은 아니고'], ['12/1', '거래서 지금보니까 좀 아이디어가 쌩뚱 맞은거 같기도ㅜ하구..거ㅐㄴ찮긴 한데'], ['12/1', '이름만 바당인거지 기능은 같이'], ['12/1', '앞으로는 거래소대산 베당이라 부르라고']],
+  ok: ['거래소 기능 전부 그대로 (주가선 · 캔들 · 내 지수 · 매수 · 상장/졸업 · 뉴스 · 배당금 · 친구)', '가격은 실제 기록으로만'],
+  diff: ['성공률 · 2주 추이(있음): 숫자 · 그래프 / 주가선: 같은 기록을 "오르내리는 값"으로'],
+  open: ['무엇으로 값을 매길지 (11/30 Claude 안: 최근 4주 성공률)', '한 화면(배당 탭)에 모을지, 습관 상세 화면 등에 흩을지 (12/1 미정)']
+ },
+ '배당: 캔들 차트': {
+  def: '배당(옛 거래소)의 하나. 주 단위로 시가 · 종가 · 고점 · 저점을 주식 캔들처럼',
+  said: [['12/1', '이름만 바당인거지 기능은 같이']],
+  ok: ['배당에 들어감'],
+  diff: ['주가선은 선 하나, 캔들은 기간마다 시작 · 끝 · 최고 · 최저'],
+  open: ['하루 · 주의 "가격"을 무엇으로 정할지', '11/30 Claude 안의 거래량(체크 수)도 넣을지']
+ },
+ '배당: 내 지수': {
+  def: '배당(옛 거래소)의 하나. 습관 전체를 합친 숫자 하나 (예: "오늘 +2.3%")',
+  said: [['12/1', '이름만 바당인거지 기능은 같이']],
+  ok: ['배당에 들어감'],
+  diff: ['오늘 탭 진행률(있음): 오늘 몇 개 했나 / 내 지수: 습관 전체 흐름이 오르는지 내리는지'],
+  open: ['합치는 방법 (평균, 습관마다 가중)', '어디에 보일지']
+ },
+ '배당: 매수 = 집중 습관': {
+  def: '배당(옛 거래소)의 하나. 이번 주 밀어줄 습관을 "사면" 그 습관의 성과가 수익률로',
+  said: [['12/1', '이름만 바당인거지 기능은 같이']],
+  ok: ['배당에 들어감'],
+  diff: ['이번 주 집중 습관(있음): 하나 골라 표시만 / 매수: 고른 습관의 결과를 수익률로'],
+  open: ['코인을 진짜 걸고 지면 잃는지 (11/30 Claude 후보: 코인을 걸기)', '이미 있는 "이번 주 집중 습관"과 합칠지 (12/1 Claude 안)']
+ },
+ '배당: 상장 · 졸업': {
+  def: '배당(옛 거래소)의 하나. 새 습관은 "상장", 몸에 밴 습관은 "졸업"',
+  said: [['12/1', '이름만 바당인거지 기능은 같이']],
+  ok: ['배당에 들어감'],
+  diff: ['아이디어 메모 졸업(있음): 메모를 졸업시킴 / 이건 습관', '지나간 기록의 지층(33 · 56 · 78): 그만둔 습관이 쌓임 — 졸업한 습관과 같은 곳으로 갈지 미정'],
+  open: ['졸업 기준 (기간 · 성공률)', '졸업하면 체크 목록에서 빠지는지', '상장(새 습관)에 숙성 3일과 연결되는지']
+ },
+};
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const all = SECS.flatMap(s => s[2]);
 const order = Object.keys(ST);
-let filt = null, onlyLink = false, onlyQ = false;
+let filt = null, onlyLink = false, onlyQ = false, onlyCard = false;
 const cnt = k => all.filter(x => x[3] === k).length;
 document.getElementById('band').innerHTML = order.filter(k => cnt(k)).map(k =>
   `<div style="flex:${cnt(k)};background:${ST[k][1]};${['done', 'hold', 'no'].includes(k) ? 'color:#fff' : ''}" title="${ST[k][0]}">${cnt(k)}</div>`).join('');
@@ -323,18 +406,29 @@ function paint() {
     `<button class="chip${filt === k ? ' on' : ''}" data-k="${k}"><i style="background:${ST[k][1]}"></i>${ST[k][0]} <b>${cnt(k)}</b></button>`).join('');
   document.getElementById('onlyLink').classList.toggle('on', onlyLink);
   document.getElementById('onlyQ').classList.toggle('on', onlyQ);
+  document.getElementById('onlyCard').classList.toggle('on', onlyCard);
   document.getElementById('secs').innerHTML = SECS.map(([h, p, items]) => {
-    const rows = items.filter(x => (!filt || x[3] === filt) && (!onlyLink || x[4]) && (!onlyQ || x[5]));
+    const rows = items.filter(x => (!filt || x[3] === filt) && (!onlyLink || x[4]) && (!onlyQ || x[5]) && (!onlyCard || CARDS[x[0]]));
     if (!rows.length) return '';
-    return `<section class="sec"><h2>${esc(h)}</h2>${p ? `<p>${esc(p)}</p>` : ''}<div class="list">${rows.map(([n, no, d, st, lk, q]) =>
-      `<div class="row"><div><b>${esc(n)}</b>${no ? `<span class="n">${esc(no)}</span>` : ''}</div>${d ? `<div class="d">${esc(d)}</div>` : ''}
-       <div class="tags"><span class="st" style="background:${ST[st][1]};${['done', 'hold', 'no'].includes(st) ? 'color:#fff' : ''}">${ST[st][0]}</span>${lk ? '<span class="lk">연결</span>' : ''}${q ? '<span class="q">확인</span>' : ''}</div></div>`).join('')}</div></section>`;
+    return `<section class="sec"><h2>${esc(h)}</h2>${p ? `<p>${esc(p)}</p>` : ''}<div class="list">${rows.map(([n, no, d, st, lk, q]) => {
+      const c = CARDS[n];
+      return `<div class="row${c ? ' has' : ''}"><div><b>${esc(n)}</b>${no ? `<span class="n">${esc(no)}</span>` : ''}</div>${d ? `<div class="d">${esc(d)}</div>` : ''}
+       <div class="tags"><span class="st" style="background:${ST[st][1]};${['done', 'hold', 'no'].includes(st) ? 'color:#fff' : ''}">${ST[st][0]}</span>${lk ? '<span class="lk">연결</span>' : ''}${q ? '<span class="q">확인</span>' : ''}${c ? '<span class="cd">카드 ▾</span>' : ''}</div>${c ? cardHtml(c) : ''}</div>`;
+    }).join('')}</div></section>`;
   }).join('') || '<div class="empty">해당하는 기능이 없어요</div>';
 }
+function cardHtml(c) {
+  const li = a => a && a.length ? `<ul>${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p>없음</p>';
+  return `<div class="card"><h4>이게 뭔지</h4><p>${esc(c.def)}</p>
+    <h4>사용자가 한 말 (원문 그대로)</h4>${c.said.map(([d, t]) => `<q><small>${esc(d)}</small>${esc(t)}</q>`).join('')}
+    <h4>정한 것</h4>${li(c.ok)}<h4>비슷한 것과 다른 점</h4>${li(c.diff)}<h4>안 정한 것</h4>${li(c.open)}</div>`;
+}
+document.getElementById('secs').onclick = e => { const r = e.target.closest('.row.has'); if (r) r.classList.toggle('open'); };
 document.getElementById('legend').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; filt = filt === b.dataset.k ? null : b.dataset.k; paint(); };
 document.getElementById('onlyLink').onclick = () => { onlyLink = !onlyLink; paint(); };
 document.getElementById('onlyQ').onclick = () => { onlyQ = !onlyQ; paint(); };
-document.getElementById('all').onclick = () => { filt = null; onlyLink = onlyQ = false; paint(); };
+document.getElementById('onlyCard').onclick = () => { onlyCard = !onlyCard; paint(); };
+document.getElementById('all').onclick = () => { filt = null; onlyLink = onlyQ = onlyCard = false; paint(); };
 paint();
 }
 </script>
