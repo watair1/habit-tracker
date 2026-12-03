@@ -94,15 +94,15 @@ All state lives in `localStorage` via `lsGet(key, default)` / `lsSet(key, value)
 | `K.m` | `ht_memos_v1` | memos |
 | `K.md` | `ht_mood_v1` | mood records (`{date: moodString}`) |
 | `K.n` | `ht_notif_v1` | notification settings |
-| `K.d` | `ht_day_v1` | per-day data (`{date: {highlight, todos, events, memo, sleep, chat}}`) |
+| `K.d` | `ht_day_v1` | per-day data (`{date: {highlight, todos, events, memo, sleep, chat, focus}}`) |
 | `K.tpl` | `ht_templates_v1` | day templates |
 | `K.wk` | `ht_weekplan_v1` | weekly plan (`{cats, weeks}`) — 분야 is global, targets are per-week |
 | `K.fc` | `ht_forecast_v1` | AI predictions and their scores (`{bets: [...]}`) |
 | `K.ak` | `ht_apikey_v1` | old Anthropic API key — the feature is gone (12/2); `dropOldApiKey()` deletes it at startup |
 
-Two localStorage keys sit outside `K` because they are per-device UI state, not data:
+Three localStorage keys sit outside `K` because they are per-device UI state, not data:
 `ht_lasttab_v1` (`{tab, at}` — the tab you were last on, restored on load if less than
-4 hours old) and `ht_syncmeta_v1`. Neither is synced or backed up.
+4 hours old), `ht_syncmeta_v1`, and `ht_focusrun_v1` (the focus session in progress). None is synced or backed up.
 
 **Photos live in IndexedDB, not localStorage** — db `ht_images_v1`, store `imgs`,
 records `{id, blob, w, h, size, at}`. localStorage caps out around 5MB, which a few
@@ -273,6 +273,40 @@ styles); it moves when the swipe lands. Ignored: swipes that start within 24px o
 gesture), on inputs, inside anything that scrolls sideways, on the week-plan grid or timeline events, on the tab
 bar, while a modal is open, or while the AI agent is playing. Test: `test/swipecheck.mjs`.
 
+## Focus Mode (집중 모드 · 포모도로)
+
+Ported from the user's pomodoro-rpg app (12/3, all nine picked). Entry: the 하루 tab card `#focus-entry-*`
+(shows "오늘 N분 / 목표분" and a bar) → `openFocusPicker()` (today's highlight · undone todos · free text,
+plus a fold-out settings area and today's records). If a session is already running it just reopens the screen.
+- **Time is wall-clock, not a 1-second countdown.** The running session `F` lives in `ht_focusrun_v1`
+  (per device, outside `K`, not synced): `acc` ms focused in earlier segments + `seg` start of the current one
+  (`focusedMs()`), `restEnd`/`restLeft` for the break. A phone sleeping or the app being closed doesn't lose or
+  slow time; `restoreFocusRun()` in `init()` reopens the screen. `focusTick()` runs every second and on
+  `visibilitychange`.
+- **Overtime**: reaching the planned length alerts once (`F.notified`) and keeps counting up ("+mm:ss", amber).
+  "끝내고 휴식" (`finishFocus`) records the block and starts the break; closing (X, `exitFocus`) also records it.
+  "버리기" (paused only) drops it. Break end returns to a ready state; the user taps 시작.
+- **Records**: `day.focus[]` in `K.d` (synced and backed up) — `{id, at:'HH:MM' end time, task, min, plan, rate?, note?}`.
+  `min` is capped at `FOCUS_CAP_MIN` 300. After finishing, a card asks 성장했어요/괜찮았어요/성장 못했어요
+  (`rate`: great/ok/low) and a one-line note.
+- **XP**: +5 once per block that reached `FOCUS_XP_MIN` 25 minutes, whatever the length or overtime — so short
+  blocks or leaving the timer running can't farm XP.
+- **Settings** in `user.focus` (synced): `work` 15/25/50/90, `rest` 5/10/15, `goal` 0–240 (daily minutes),
+  `ping` 0/5/10/15 (soft tone every N focused minutes), `sound` + `vol` (background), `cheer` normal/rare/off,
+  `cheers` (the user's own lines, ≤20, mixed in at double weight).
+- **Sound** is synthesized with Web Audio, no files: `focusChime` (end) · `focusPing` · background
+  rain/fire/white/waves/stream/birds/cafe (`ambStart`, ported from pomodoro-rpg `ambient.ts`). Background plays
+  only while focus is running (`focusAmbientSync`). `focusAudio()` must be called inside a tap to unlock audio.
+  Alerts also vibrate and use the service worker's `showNotification` when there is one (Android blocks `new Notification`).
+- **Cheer lines** (`FOCUS_CHEERS`) appear under the buttons ~1 min in and then every ~3 min (가끔: 2.5 / 6 min)
+  while focus runs. The user removed "조급함은 문 밖에 두고 오세요" and "우물을 파도 한 우물을 파라" (12/3) — don't add them back.
+- 통계 tab: "집중 시간 (최근 7일)" bars (`renderFocusWeek`), green on days that met the goal, with rating counts.
+- The focus screen sits above sheets (z 400 > 200), so its sound panel and rating card are inline, not sheets.
+  Swipes on it are ignored (`swipeBlocked`).
+- Timers still can't fire while the browser has frozen the page in the background, so the end sound/notification
+  may arrive only when the app is opened again (the time itself is right).
+Test: `test/focuscheck.mjs`.
+
 ## XP & Level System
 
 Levels never end (user, 11/29). Lv.1–6 keep their thresholds and names: 새싹(0) → 도전자(100) → 습관인(250) →
@@ -313,11 +347,11 @@ XP rules (user, 11/29 — counted, not per-item, so making more habits/goals/tod
   There is no per-check streak bonus any more.
 - Goals: no XP for adding; the goal card's 달성 button gives +30 the first time (`toggleGoalDone`, `g.awarded`).
 - 실천 항목 +5 the first time it is done (`t.awarded`) · 오늘 할 일 ✓ +3, at most 5 per day ·
-  일정 평가 +5, at most 3 per day (`review.paid`) · 하이라이트 +15 · 주간 돌아보기 +15 · 업적 +30 · 첫 습관 +20 · 집중 25분 +5.
+  일정 평가 +5, at most 3 per day (`review.paid`) · 하이라이트 +15 · 주간 돌아보기 +15 · 업적 +30 · 첫 습관 +20 · 집중 +5 per block of 25+ min.
 - `recalcXPv2(quiet)` rebuilds old XP under these rules once (`user.xpVer = 2`), including `paid` and `dayBonus`.
   At startup it runs quiet (raw `setItem`, no dirty mark) so a stale device can't overwrite newer cloud data;
-  after `loadFromCloud()` it runs again normally if the cloud brought back an old-rules user. 집중 XP can't be
-  recounted (not stored). Tests that seed `ht_user_v2` should include `xpVer: 2`. Test: `test/xp2check.mjs`.
+  after `loadFromCloud()` it runs again normally if the cloud brought back an old-rules user. 집중 XP from before
+  12/3 can't be recounted (it wasn't stored; `day.focus` exists since then). Tests that seed `ht_user_v2` should include `xpVer: 2`. Test: `test/xp2check.mjs`.
 
 Level rewards (XP 이득, user 11/29–30), granted per level gained by `grantLevelRewards(lv, u)` and shown on the
 level-up screen: a **쉬는 날 패스** (+1 per level, max `REST_MAX` 5, `user.restPass`) and **노력** unlocks

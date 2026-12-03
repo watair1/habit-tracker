@@ -868,26 +868,74 @@
     .hist-count { grid-column: 2; grid-row: 1 / span 2; font-size: .68rem; color: var(--muted); align-self: center; white-space: nowrap; }
     .hist-preview { grid-column: 1; font-size: .74rem; color: var(--muted); line-height: 1.45; }
     /* 집중 모드 — 다른 게 눈에 안 들어오게 화면을 통째로 덮어요 */
-    .focus-screen { position: fixed; inset: 0; background: #070707; z-index: 400; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; }
+    .focus-screen { position: fixed; inset: 0; background: #070707; z-index: 400; display: none; flex-direction: column; padding: 24px; text-align: center; overflow-y: auto; }
     .focus-screen.on { display: flex; }
-    .focus-exit { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 16px; background: none; border: none; color: var(--muted); cursor: pointer; padding: 8px; }
-    .focus-exit svg { width: 22px; height: 22px; }
+    .focus-in { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; max-width: 360px; padding: 34px 0 10px; }
+    .focus-exit, .fs-snd-btn { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 16px; background: none; border: none; color: var(--muted); cursor: pointer; padding: 8px; }
+    .fs-snd-btn { right: auto; left: 16px; }
+    .fs-snd-btn.on { color: var(--primary); }
+    .focus-exit svg, .fs-snd-btn svg { width: 22px; height: 22px; }
     .focus-phase { font-size: .74rem; font-weight: 800; letter-spacing: 2px; color: var(--primary); }
     .focus-screen.rest .focus-phase { color: #38bdf8; }
-    .focus-screen.rest .focus-arc, .focus-screen.rest #focus-arc { stroke: #38bdf8; }
-    .focus-task { font-size: 1.15rem; font-weight: 800; color: var(--text); line-height: 1.45; max-width: 320px; }
+    .focus-screen.rest #focus-arc { stroke: #38bdf8; }
+    .focus-screen.over .focus-phase { color: #fbbf24; }
+    .focus-screen.over #focus-arc { stroke: #fbbf24; }
+    .focus-task { font-size: 1.15rem; font-weight: 800; color: var(--text); line-height: 1.45; max-width: 320px; overflow-wrap: anywhere; }
     .focus-ring { position: relative; width: 220px; height: 220px; max-width: 62vw; max-height: 62vw; }
     .focus-ring svg { width: 100%; height: 100%; }
     .focus-time { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
-    .focus-round { font-size: .76rem; color: var(--muted); }
-    .focus-btns { display: flex; gap: 9px; margin-top: 4px; }
-    .focus-btns .btn { min-width: 104px; }
-    .focus-hint { font-size: .68rem; color: #555; margin-top: 6px; }
+    .focus-round { font-size: .76rem; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .fs-goal { display: block; width: 140px; height: 4px; border-radius: 2px; background: #1c1c1c; overflow: hidden; }
+    .fs-goal i { display: block; height: 100%; background: var(--primary); border-radius: 2px; transition: width .4s; }
+    .focus-btns { display: flex; gap: 8px; margin-top: 4px; flex-wrap: wrap; justify-content: center; }
+    .focus-btns .btn { min-width: 96px; }
+    .focus-cheer { min-height: 2.6em; max-width: 300px; font-size: .8rem; line-height: 1.5; color: #a3a3a3; opacity: 0; transform: translateY(6px); transition: opacity .6s, transform .6s; }
+    .focus-cheer.on { opacity: 1; transform: none; }
+    .fs-snd { display: none; width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
+    .fs-snd.open { display: block; }
+    .fs-snd input[type=range] { width: 100%; margin-top: 10px; accent-color: var(--primary); }
+    .fs-rate { width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 13px; display: flex; flex-direction: column; gap: 10px; }
+    .fs-rate-q { font-size: .84rem; font-weight: 700; color: var(--text); }
+    .fs-rate-q small { display: block; font-size: .7rem; color: var(--muted); font-weight: 500; margin-top: 2px; }
+    .fs-rate input { width: 100%; padding: 9px 11px; background: var(--card2); border: 1px solid var(--border); border-radius: 9px; color: var(--text); font-size: .82rem; font-family: inherit; }
+    .fc-chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+    .fc-chip { padding: 6px 11px; border-radius: 16px; border: 1px solid var(--border); background: var(--card2); color: var(--muted); font-size: .74rem; font-weight: 600; cursor: pointer; font-family: inherit; }
+    .fc-chip.on { border-color: var(--primary); color: var(--primary); background: rgba(179,240,0,0.1); }
     .focus-pick-row { padding: 13px 2px; border-bottom: 1px solid var(--border); cursor: pointer; display: flex; align-items: center; gap: 10px; }
     .focus-pick-row:last-child { border-bottom: none; }
     .focus-pick-tag { font-size: .62rem; font-weight: 700; padding: 2px 7px; border-radius: 5px; background: var(--card2); color: var(--muted); flex-shrink: 0; }
     .focus-pick-tag.hl { background: rgba(179,240,0,0.14); color: var(--primary); }
     .focus-pick-txt { flex: 1; font-size: .86rem; color: var(--text); }
+    .focus-empty { font-size: .78rem; color: var(--muted); text-align: center; padding: 14px; }
+    .fc-add { display: flex; gap: 7px; margin-top: 10px; }
+    .fc-add input { flex: 1; min-width: 0; padding: 9px 11px; background: var(--card2); border: 1px solid var(--border); border-radius: 9px; color: var(--text); font-size: .82rem; font-family: inherit; }
+    .fc-set-btn { display: flex; align-items: center; gap: 6px; margin-top: 14px; padding: 10px 0 6px; border: none; border-top: 1px solid var(--border); background: none; width: 100%; color: var(--muted); font-size: .78rem; font-weight: 700; cursor: pointer; font-family: inherit; }
+    .fc-set-btn svg { width: 14px; height: 14px; transition: transform .2s; }
+    .fc-set-btn.open svg { transform: rotate(180deg); }
+    .focus-set { display: none; }
+    .focus-set.open { display: block; }
+    .fc-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; }
+    .fc-row > span { width: 66px; flex-shrink: 0; font-size: .76rem; color: var(--muted); }
+    .fc-row > div { display: flex; gap: 5px; flex-wrap: wrap; }
+    .fc-sub { font-size: .7rem; color: var(--muted); margin-top: 10px; }
+    .fc-cheer { display: flex; align-items: center; gap: 6px; font-size: .8rem; color: var(--text); padding: 4px 0; }
+    .fc-cheer span { flex: 1; }
+    .fc-log { display: flex; gap: 10px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: .8rem; }
+    .fc-log:last-child { border-bottom: none; }
+    .fc-log-at { color: var(--muted); font-variant-numeric: tabular-nums; font-size: .74rem; }
+    .fc-log-txt { flex: 1; color: var(--text); }
+    .fc-log-txt small, .fc-log-min small { display: block; font-size: .68rem; color: var(--muted); margin-top: 2px; }
+    .fc-log-min { text-align: right; color: var(--primary); font-weight: 700; white-space: nowrap; }
+    .focus-entry-sub { font-size: .7rem; color: var(--muted); font-weight: 500; display: block; margin-top: 3px; }
+    .focus-entry-bar { display: block; height: 3px; border-radius: 2px; background: #1c1c1c; margin-top: 6px; overflow: hidden; }
+    .focus-entry-bar i { display: block; height: 100%; background: var(--primary); }
+    .fwk { display: flex; align-items: flex-end; gap: 6px; height: 110px; margin-top: 6px; }
+    .fwk-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; }
+    .fwk-bar { width: 100%; max-width: 28px; border-radius: 5px 5px 2px 2px; background: #2a2a2a; min-height: 2px; }
+    .fwk-bar.met { background: var(--primary); }
+    .fwk-v { font-size: .62rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .fwk-d { font-size: .66rem; color: var(--muted); }
+    .fwk-d.today { color: var(--text); font-weight: 700; }
     .agent-log:empty { display: none; }
     .agent-msg { font-size: .84rem; line-height: 1.5; padding: 9px 12px; border-radius: 12px; max-width: 88%; }
     .agent-msg.user { align-self: flex-end; background: var(--primary); color: #000; font-weight: 600; border-bottom-right-radius: 4px; }
@@ -1106,7 +1154,7 @@
   <!-- 집중 모드 진입 -->
   <div class="wk-plan-entry" onclick="openFocusPicker()">
     <i data-lucide="timer"></i>
-    <span>집중 모드 · 25분</span>
+    <span><span id="focus-entry-lbl">집중 모드 · 25분</span><span class="focus-entry-sub" id="focus-entry-sub"></span><span class="focus-entry-bar" id="focus-entry-bar" style="display:none;"><i></i></span></span>
     <i data-lucide="chevron-right"></i>
   </div>
 
@@ -1179,6 +1227,11 @@
   <div class="card">
     <div class="card-title">주간 요약 (최근 7일)</div>
     <div id="weekly-dash"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">집중 시간 (최근 7일)</div>
+    <div class="section-sub" id="focus-week-sub"></div>
+    <div class="fwk" id="focus-week"></div>
   </div>
   <div class="card">
     <div class="card-title">이번 달 히트맵</div>
@@ -1605,34 +1658,57 @@
 
 <!-- 집중 모드 — 화면을 덮어 지금 할 일 하나만 남김 -->
 <div class="focus-screen" id="focus-screen">
-  <button class="focus-exit" onclick="exitFocus()"><i data-lucide="x"></i></button>
-  <div class="focus-phase" id="focus-phase">집중</div>
-  <div class="focus-task" id="focus-task"></div>
-  <div class="focus-ring">
-    <svg viewBox="0 0 220 220">
-      <circle cx="110" cy="110" r="100" fill="none" stroke="#1c1c1c" stroke-width="10"/>
-      <circle id="focus-arc" cx="110" cy="110" r="100" fill="none" stroke="var(--primary)" stroke-width="10"
-              stroke-linecap="round" transform="rotate(-90 110 110)"/>
-    </svg>
-    <div class="focus-time" id="focus-time">25:00</div>
+  <button class="fs-snd-btn" id="fs-snd-btn" onclick="toggleFocusSound()" aria-label="배경 소리"><i data-lucide="volume-2"></i></button>
+  <button class="focus-exit" onclick="exitFocus()" aria-label="닫기"><i data-lucide="x"></i></button>
+  <div class="focus-in">
+    <div class="fs-snd" id="fs-snd">
+      <div class="fc-chips" id="fs-snd-chips"></div>
+      <input type="range" id="fs-snd-vol" min="0" max="100" oninput="setFocusVol(this.value)" onchange="setFocusVol(this.value, true)">
+    </div>
+    <div class="focus-phase" id="focus-phase">집중</div>
+    <div class="focus-task" id="focus-task"></div>
+    <div class="focus-ring">
+      <svg viewBox="0 0 220 220">
+        <circle cx="110" cy="110" r="100" fill="none" stroke="#1c1c1c" stroke-width="10"/>
+        <circle id="focus-arc" cx="110" cy="110" r="100" fill="none" stroke="var(--primary)" stroke-width="10"
+                stroke-linecap="round" transform="rotate(-90 110 110)"/>
+      </svg>
+      <div class="focus-time" id="focus-time">25:00</div>
+    </div>
+    <div class="focus-round" id="focus-round"></div>
+    <div class="focus-btns" id="focus-btns"></div>
+    <div class="focus-cheer" id="focus-cheer"></div>
+    <div class="fs-rate" id="fs-rate" style="display:none;">
+      <div class="fs-rate-q">어땠어요?<small id="fs-rate-min"></small></div>
+      <div class="fc-chips">
+        <button class="fc-chip" data-r="great" onclick="rateFocus('great')">성장했어요</button>
+        <button class="fc-chip" data-r="ok" onclick="rateFocus('ok')">괜찮았어요</button>
+        <button class="fc-chip" data-r="low" onclick="rateFocus('low')">성장 못했어요</button>
+      </div>
+      <input id="fs-rate-note" maxlength="120" placeholder="한 줄 메모 (선택)" onkeydown="if(event.key==='Enter')saveFocusNote()">
+      <button class="btn btn-sm" onclick="saveFocusNote()">남기기</button>
+    </div>
   </div>
-  <div class="focus-round" id="focus-round"></div>
-  <div class="focus-btns">
-    <button class="btn" id="focus-toggle" onclick="toggleFocusTimer()">시작</button>
-    <button class="btn btn-outline" onclick="resetFocusTimer()">다시</button>
-  </div>
-  <div class="focus-hint">알림 허용 시 종료 알림</div>
 </div>
 
 <!-- 집중할 일 고르기 -->
 <div class="overlay" id="focus-pick-modal">
-  <div class="sheet" style="max-height:80vh;display:flex;flex-direction:column;">
+  <div class="sheet" style="max-height:85vh;display:flex;flex-direction:column;">
     <div class="sheet-title" style="display:flex;align-items:center;justify-content:space-between;">
       <span>무엇에 집중할까요?</span>
       <button class="icon-btn" onclick="closeModal('focus-pick-modal')"><i data-lucide="x" style="width:17px;height:17px;"></i></button>
     </div>
-    <div class="section-sub" style="margin-bottom:11px;">하나만 선택 · 25분 동안 이것만</div>
-    <div id="focus-pick-list" style="overflow-y:auto;"></div>
+    <div style="overflow-y:auto;">
+      <div class="section-sub" style="margin-bottom:6px;">하나만 선택 · 그동안 이것만</div>
+      <div id="focus-pick-list"></div>
+      <div class="fc-add">
+        <input id="focus-free" maxlength="200" placeholder="다른 일 직접 적기" onkeydown="if(event.key==='Enter')startFocusFree()">
+        <button class="btn btn-sm" onclick="startFocusFree()">시작</button>
+      </div>
+      <button class="fc-set-btn" id="focus-set-btn" onclick="toggleFocusSettings()"><span style="flex:1;text-align:left;">시간 · 목표 · 알림 · 응원</span><i data-lucide="chevron-down"></i></button>
+      <div class="focus-set" id="focus-set"></div>
+      <div id="focus-log"></div>
+    </div>
   </div>
 </div>
 
@@ -4223,7 +4299,7 @@ function swipeBlocked(t) {
   if (document.querySelector('.overlay.open')) return true;
   if (typeof AG !== 'undefined' && AG.running) return true;
   if (!t || !t.closest) return true;
-  if (t.closest('input, textarea, select, [contenteditable], .wk-cell, .tl-ev, .navbar, #agent-modal')) return true;
+  if (t.closest('input, textarea, select, [contenteditable], .wk-cell, .tl-ev, .navbar, #agent-modal, .focus-screen')) return true;
   for (let el = t; el && el !== document.body; el = el.parentElement) {
     if (el.scrollWidth > el.clientWidth + 2) {
       const ox = getComputedStyle(el).overflowX;
@@ -4362,7 +4438,7 @@ const FEATURES = [
   { n:'분야 (과목·영역)', w:'하루 › 이번 주 시간 배분 › STEP1', d:'생리학처럼 내가 짓는 이름. 일정에 붙이면 통계의 시간 도넛에 잡혀요', k:'분야 과목 영역 카테고리 생리학 공부', go:tabOpen('day', openWeekPlan) },
   { n:'주간 계획 STEP1 · 분량 확인', w:'하루 › 이번 주 시간 배분', d:'분야를 만들고 이번 주 목표량을 정해요 (100페이지 같은 것)', k:'주간계획 분량 목표량 페이지 step1', go:tabOpen('day', openWeekPlan) },
   { n:'주간 계획 STEP2 · 시간 배분', w:'하루 › 이번 주 시간 배분', d:'격자에 드래그해서 시간을 칠하면 일정이 자동으로 생겨요', k:'시간배분 드래그 격자 step2 주간계획', go:tabOpen('day', openWeekPlan) },
-  { n:'집중 모드 (25분 타이머)', w:'하루', d:'포모도로. 습관이나 일정 하나를 골라 25분 집중해요', k:'포모도로 타이머 집중 25분 pomodoro', go:tabOpen('day', openFocusPicker) },
+  { n:'집중 모드 (포모도로 타이머)', w:'하루', d:'할 일 하나를 골라 15~90분 집중 · 기록 · 배경 소리 · 오늘 목표', k:'포모도로 타이머 집중 25분 pomodoro 배경소리 백색소음 목표', go:tabOpen('day', openFocusPicker) },
   { n:'어제 일정 복사 · 루틴 템플릿', w:'하루', d:'어제 걸 그대로 가져오거나, 자주 쓰는 하루를 템플릿으로 저장해요', k:'복사 템플릿 루틴 어제 반복', go:tabOpen('day', openDayTools) },
   { n:'AI 일정 자동 짜기', w:'하루', d:'"오전에 운동하고 오후에 공부" 처럼 적으면 시간표를 만들어줘요', k:'자동 ai 일정만들기 자동일정', go:tabOpen('day', openAutoScheduleModal) },
   { n:'AI 비서 (코치)', w:'어느 탭에서나 · 오른쪽 아래 버튼', d:'말로 시키면 일정·할 일·습관을 대신 넣고 고쳐줘요', k:'ai 비서 챗 대화 제미나이 코치 어시스턴트', go:openAgent },
@@ -5066,6 +5142,7 @@ function renderStats() {
   $('s-total').textContent = totalChecks;
 
   renderHeatmap(habits);
+  renderFocusWeek();
   renderCategoryChart(habits);
 
   // 요일별 성공률 — 분석 탭에 묻혀 있던 걸 통계로 옮겨왔어요.
@@ -6949,6 +7026,7 @@ function renderDay(){
   if($('day-cal').style.display!=='none') renderDayCal();   // 달력 열려있으면 선택 표시 갱신
   renderHighlight();
   renderDayRate();
+  renderFocusEntry();
   renderDayTodos();
   renderTimeline();
   renderDayMoodMemo();
@@ -7700,98 +7778,504 @@ function paintAgentMode(){
     b.classList.toggle('active', b.dataset.mode === cur));
 }
 // ── 집중 모드 (포모도로) ──────────────────────────────────
-// 25분 집중 / 5분 휴식. 화면을 덮어서 지금 할 일 하나만 남기는 게 핵심이에요.
-// 큰 일을 통째로 보면 시작이 어렵지만, 25분짜리 한 조각은 시작할 만해집니다.
-const FOCUS_WORK = 25 * 60, FOCUS_REST = 5 * 60;
-let _focusTask = '', _focusLeft = FOCUS_WORK, _focusTimer = null, _focusResting = false, _focusRounds = 0;
+// 화면을 덮어 지금 할 일 하나만 남겨요. 큰 일도 25분짜리 한 조각은 시작할 만하니까요.
+// 12/3 포모도로 RPG 에서 9가지를 가져왔어요: 앱을 닫아도 이어짐 · 기록 저장 · 시간 고르기 ·
+// 초과 집중 · 소리(끝 · 중간 핑) · 끝나고 평가 · 배경 소리 · 응원 한마디 · 오늘 목표.
+//
+// 시간은 "1초마다 1 빼기"가 아니라 시각의 차이로 계산해요. 폰 화면이 꺼져 타이머가 느려지거나
+// 앱을 닫았다 열어도 실제로 흐른 만큼 맞게 이어집니다. 진행 중 상태는 이 기기에만(K_FOCUSRUN).
+// 끝난 집중은 그날 하루 데이터(day.focus)에 쌓여 동기화 · 백업돼요.
+const K_FOCUSRUN = 'ht_focusrun_v1';
+const FOCUS_DEF = { work: 25, rest: 5, goal: 120, ping: 0, sound: 'off', vol: 0.5, cheer: 'normal', cheers: [] };
+const FOCUS_WORKS = [15, 25, 50, 90], FOCUS_RESTS = [5, 10, 15], FOCUS_GOALS = [0, 60, 120, 180, 240], FOCUS_PINGS = [0, 5, 10, 15];
+const FOCUS_CAP_MIN = 300;    // 켜 두고 잊어도 한 번에 300분까지만 기록
+const FOCUS_XP_MIN = 25;      // 25분 넘긴 한 번에 +5 XP. 시간을 짧게 잡거나 길게 늘려도 XP 는 그대로
+const FOCUS_RATES = [['great', '성장했어요'], ['ok', '괜찮았어요'], ['low', '성장 못했어요']];
+const FOCUS_CHEER_GAP = { normal: [60000, 180000], rare: [150000, 360000] };   // [처음, 그다음 간격]
+const FOCUS_CHEERS = [
+  '서두르지 않아도 돼요. 멈추지만 않으면.', '고요히, 그러나 꾸준히.', '한 걸음이면 충분해요. 그 다음은 그 다음에.',
+  '느려도 괜찮아요, 나아가고 있으니.', '숨을 고르고, 다시 한 줄.',
+  '작은 벽돌이 큰 성을 만들죠.', '당신의 비전을 쫓아가세요.', '천 리 길도 한 걸음부터.',
+  '시간은 내가 낚싯대를 드리운 강물이에요. — 소로 《월든》',
+  '지금 하는 일에 온전히 있는 것, 그게 삶을 낭비하지 않는 길이에요. — 소로',
+  '우리의 삶은 우리의 생각이 빚어냅니다. — 아우렐리우스 《명상록》',
+  '지금 이 순간에만 온전히 머무세요. — 아우렐리우스',
+  '무엇에 주의를 기울이느냐가 당신을 만듭니다. — 에머슨',
+  '바쁠수록 마음은 더 고요해야 하죠. — 채근담',
+  '우리는 시간이 부족한 게 아니라, 그저 흘려보낼 뿐이에요. — 세네카',
+];
+const FOCUS_SOUNDS = [['off', '끔'], ['rain', '비'], ['fire', '모닥불'], ['white', '백색소음'], ['waves', '파도'], ['stream', '시냇물'], ['birds', '새소리'], ['cafe', '카페']];
 
-// 오늘의 하이라이트와 아직 안 끝난 할 일들 중에서 고르게 함
-function openFocusPicker(){
+function focusCfg() { return { ...FOCUS_DEF, ...(loadUser().focus || {}) }; }
+function setFocusCfg(patch) {
+  const u = loadUser();
+  u.focus = { ...FOCUS_DEF, ...(u.focus || {}), ...patch };
+  saveUser(u);
+}
+
+// F = 진행 중인 집중 한 번. 없으면 null.
+//   phase 'work' | 'rest', work · rest (분), acc (지난 구간까지 집중한 ms), seg (지금 구간 시작 ms, 멈춤이면 0),
+//   restEnd (휴식 끝 ms, 멈춤이면 0), restLeft (멈춘 휴식의 남은 ms), notified (계획 시간 다 됐다고 알렸나),
+//   ping (분), pinged (울린 횟수), last ({date, id} 방금 끝낸 기록 — 평가 붙일 곳)
+let F = null, _focusTick = null, _focusCheerAt = 0, _focusCheerOff = null;
+function loadFocusRun() {
+  try {
+    const f = JSON.parse(localStorage.getItem(K_FOCUSRUN));
+    return f && typeof f.task === 'string' && (f.phase === 'work' || f.phase === 'rest') ? f : null;
+  } catch { return null; }
+}
+function saveFocusRun() {
+  try { F ? localStorage.setItem(K_FOCUSRUN, JSON.stringify(F)) : localStorage.removeItem(K_FOCUSRUN); } catch {}
+}
+function focusedMs(now = Date.now()) { return F ? F.acc + (F.seg ? Math.max(0, now - F.seg) : 0) : 0; }
+function focusWorking() { return !!F && F.phase === 'work' && !!F.seg; }
+function hmNow(d = new Date()) { return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+function focusTodayMin(date = todayStr()) { return (getDay(date).focus || []).reduce((s, r) => s + (r.min || 0), 0); }
+
+// 오늘의 하이라이트 · 아직 안 끝난 할 일 중에서, 또는 직접 적어서 고름
+function openFocusPicker() {
+  if (F) { showFocusScreen(); return; }       // 이미 하는 중이면 그 화면으로
   const d = getDay(dayCursor);
   const items = [];
   if (d.highlight && d.highlight.text && !d.highlight.done)
     items.push({ tag: '하이라이트', hl: true, text: d.highlight.text });
   (d.todos || []).filter(t => todoStatus(t) !== 'o')
     .forEach(t => items.push({ tag: '할 일', hl: false, text: t.text }));
-  const el = $('focus-pick-list');
-  el.innerHTML = items.length
-    ? items.map(it => `
+  $('focus-pick-list').innerHTML = items.map(it => `
         <div class="focus-pick-row" onclick="startFocus(${esc(JSON.stringify(it.text))})">
-          <span class="focus-pick-tag${it.hl?' hl':''}">${esc(it.tag)}</span>
+          <span class="focus-pick-tag${it.hl ? ' hl' : ''}">${esc(it.tag)}</span>
           <span class="focus-pick-txt">${esc(it.text)}</span>
-        </div>`).join('')
-    : `<div style="font-size:.82rem;color:var(--muted);text-align:center;padding:22px;line-height:1.6;">
-         집중할 거리가 없어요.<br>하이라이트나 할 일을 먼저 정해보세요.</div>`;
+        </div>`).join('') || `<div class="focus-empty">하이라이트 · 할 일 없음 · 아래에 직접 적기</div>`;
+  $('focus-free').value = '';
+  renderFocusSettings();
+  renderFocusLog();
   openModal('focus-pick-modal');
   if (typeof lucide !== 'undefined') lucide.createIcons();
 }
+function startFocusFree() {
+  const t = $('focus-free').value.trim();
+  if (!t) { showToast('무엇에 집중할지 적어주세요'); $('focus-free').focus(); return; }
+  startFocus(t);
+}
 
-function startFocus(task){
+// ── 설정 (시간 · 휴식 · 오늘 목표 · 중간 알림 · 응원) ──
+function focusChips(key, list, cur, label) {
+  return list.map(v => `<button class="fc-chip${v === cur ? ' on' : ''}" onclick="setFocusOpt('${key}',${JSON.stringify(v)})">${esc(label(v))}</button>`).join('');
+}
+function renderFocusSettings() {
+  const c = focusCfg();
+  $('focus-set').innerHTML = `
+    <div class="fc-row"><span>집중</span><div>${focusChips('work', FOCUS_WORKS, c.work, v => v + '분')}</div></div>
+    <div class="fc-row"><span>휴식</span><div>${focusChips('rest', FOCUS_RESTS, c.rest, v => v + '분')}</div></div>
+    <div class="fc-row"><span>오늘 목표</span><div>${focusChips('goal', FOCUS_GOALS, c.goal, v => v ? v / 60 + '시간' : '없음')}</div></div>
+    <div class="fc-row"><span>중간 알림</span><div>${focusChips('ping', FOCUS_PINGS, c.ping, v => v ? v + '분마다' : '끔')}</div></div>
+    <div class="fc-row"><span>응원 한마디</span><div>${focusChips('cheer', ['normal', 'rare', 'off'], c.cheer, v => ({ normal: '자주', rare: '가끔', off: '끔' })[v])}</div></div>
+    <div class="fc-sub">내 응원 문장 · 집중 중에 다른 문장과 섞여서 나옴</div>
+    ${c.cheers.map((s, i) => `<div class="fc-cheer"><span>${esc(s)}</span><button class="icon-btn" onclick="delFocusCheer(${i})"><i data-lucide="x" style="width:14px;height:14px;"></i></button></div>`).join('')}
+    <div class="fc-add"><input id="focus-cheer-new" maxlength="60" placeholder="예: 오늘의 나는 어제보다 한 줄 더" onkeydown="if(event.key==='Enter')addFocusCheer()"><button class="btn btn-sm" onclick="addFocusCheer()">추가</button></div>`;
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+function setFocusOpt(key, v) {
+  setFocusCfg({ [key]: v });
+  renderFocusSettings();
+  renderFocusEntry();
+}
+function toggleFocusSettings() {
+  const on = $('focus-set').classList.toggle('open');
+  $('focus-set-btn').classList.toggle('open', on);
+}
+function addFocusCheer() {
+  const s = $('focus-cheer-new').value.trim();
+  if (!s) return;
+  const c = focusCfg();
+  setFocusCfg({ cheers: [...c.cheers, s.slice(0, 60)].slice(-20) });
+  renderFocusSettings();
+}
+function delFocusCheer(i) {
+  const c = focusCfg();
+  setFocusCfg({ cheers: c.cheers.filter((_, k) => k !== i) });
+  renderFocusSettings();
+}
+
+// ── 오늘 기록 (고르는 창 아래) ──
+function renderFocusLog() {
+  const recs = getDay(todayStr()).focus || [];
+  const rate = r => (FOCUS_RATES.find(x => x[0] === r.rate) || [])[1];
+  $('focus-log').innerHTML = recs.length ? `
+    <div class="fc-sub" style="margin-top:4px;">오늘 집중 · ${fmtMinutes(focusTodayMin())}</div>
+    ${recs.slice().reverse().map(r => `
+      <div class="fc-log">
+        <span class="fc-log-at">${esc(r.at || '')}</span>
+        <span class="fc-log-txt">${esc(r.task || '')}${r.note ? `<small>${esc(r.note)}</small>` : ''}</span>
+        <span class="fc-log-min">${r.min}분${rate(r) ? `<small>${esc(rate(r))}</small>` : ''}</span>
+      </div>`).join('')}` : '';
+}
+
+// ── 하루 탭 입구: 오늘 몇 분 · 목표까지 ──
+function renderFocusEntry() {
+  const el = $('focus-entry-sub'); if (!el) return;
+  const c = focusCfg(), done = focusTodayMin();
+  $('focus-entry-lbl').textContent = F ? '집중 중 · 이어서 하기' : `집중 모드 · ${c.work}분`;
+  el.textContent = c.goal ? `오늘 ${done}분 / ${c.goal}분` : done ? `오늘 ${done}분` : '';
+  const bar = $('focus-entry-bar');
+  bar.style.display = c.goal ? '' : 'none';
+  bar.firstElementChild.style.width = Math.min(100, c.goal ? done / c.goal * 100 : 0) + '%';
+}
+
+// ── 시작 · 멈춤 · 끝내기 ──
+function startFocus(task) {
   closeModal('focus-pick-modal');
-  _focusTask = task;
-  _focusResting = false; _focusRounds = 0; _focusLeft = FOCUS_WORK;
-  $('focus-task').textContent = task;
+  const c = focusCfg();
+  F = { task: String(task).slice(0, 200), phase: 'work', work: c.work, rest: c.rest, ping: c.ping, pinged: 0,
+        acc: 0, seg: Date.now(), restEnd: 0, restLeft: 0, notified: false, last: null };
+  saveFocusRun();
+  focusAudio();                                   // 누른 그 순간에 소리를 깨워 둬야 나중에 울려요
+  try { if (typeof Notification !== 'undefined' && Notification.permission === 'default') Notification.requestPermission().catch(() => {}); } catch {}
+  showFocusScreen();
+}
+function showFocusScreen() {
   $('focus-screen').classList.add('on');
-  $('focus-screen').classList.remove('rest');
-  paintFocus();
-  startFocusTimer();
+  $('fs-rate').style.display = 'none';
+  focusPaintSound();
+  focusLoop();
+  renderFocusEntry();
 }
-function exitFocus(){
-  stopFocusTimer();
-  $('focus-screen').classList.remove('on');
+function focusLoop() {
+  clearInterval(_focusTick);
+  _focusTick = F ? setInterval(focusTick, 1000) : null;
+  focusTick();
 }
-function startFocusTimer(){
-  stopFocusTimer();
-  _focusTimer = setInterval(() => {
-    _focusLeft--;
-    if (_focusLeft <= 0) nextFocusPhase();
-    paintFocus();
-  }, 1000);
-  $('focus-toggle').textContent = '멈춤';
-}
-function stopFocusTimer(){
-  clearInterval(_focusTimer); _focusTimer = null;
-  const b = $('focus-toggle'); if (b) b.textContent = '시작';
-}
-function toggleFocusTimer(){ _focusTimer ? stopFocusTimer() : startFocusTimer(); }
-function resetFocusTimer(){
-  stopFocusTimer();
-  _focusLeft = _focusResting ? FOCUS_REST : FOCUS_WORK;
-  paintFocus();
-}
-// 집중이 끝나면 휴식으로, 휴식이 끝나면 다시 집중으로
-function nextFocusPhase(){
-  stopFocusTimer();
-  if (!_focusResting) {
-    _focusRounds++;
-    _focusResting = true; _focusLeft = FOCUS_REST;
-    $('focus-screen').classList.add('rest');
-    notifyFocus('25분 집중 완료', '5분 쉬었다 가요');
-    addXP(5);
+function toggleFocusTimer() {
+  if (!F) return;
+  const now = Date.now();
+  focusAudio();
+  if (F.phase === 'work') {
+    if (F.seg) { F.acc = focusedMs(now); F.seg = 0; }
+    else F.seg = now;
   } else {
-    _focusResting = false; _focusLeft = FOCUS_WORK;
-    $('focus-screen').classList.remove('rest');
-    notifyFocus('휴식 끝', '다시 25분 시작해볼까요');
+    if (F.restEnd) { F.restLeft = Math.max(0, F.restEnd - now); F.restEnd = 0; }
+    else F.restEnd = now + (F.restLeft || F.rest * 60000);
   }
-  paintFocus();
+  saveFocusRun();
+  focusTick();
 }
-function notifyFocus(title, body){
+// 멈춘 집중을 버리고 처음부터 (기록 안 남김)
+function resetFocusTimer() {
+  if (!F || F.phase !== 'work') return;
+  F.acc = 0; F.seg = 0; F.notified = false; F.pinged = 0;
+  saveFocusRun();
+  focusTick();
+}
+// 집중을 끝내고 기록 → 휴식 시작 → 평가 카드
+function finishFocus() {
+  if (!F || F.phase !== 'work') return;
+  const rec = focusCommit();
+  F.phase = 'rest'; F.restEnd = Date.now() + F.rest * 60000; F.restLeft = 0;
+  F.acc = 0; F.seg = 0; F.notified = false; F.pinged = 0;
+  F.last = rec;
+  saveFocusRun();
+  if (rec) showFocusRate();
+  focusTick();
+}
+function skipRest() {
+  if (!F || F.phase !== 'rest') return;
+  F.phase = 'work'; F.restEnd = 0; F.restLeft = 0; F.acc = 0; F.seg = 0;
+  saveFocusRun();
+  focusTick();
+}
+// 닫기: 하던 집중은 기록하고 끝냄(1분 넘었으면)
+function exitFocus() {
+  if (F && F.phase === 'work') {
+    const rec = focusCommit();
+    if (rec) showToast(`${rec.min}분 집중 기록됨`);
+  }
+  F = null;
+  saveFocusRun();
+  clearInterval(_focusTick); _focusTick = null;
+  focusCheerHide(); _focusCheerAt = 0;
+  focusAmbientSync();
+  $('focus-screen').classList.remove('on', 'rest', 'over');
+  renderFocusEntry();
+}
+// 집중한 시간을 오늘 기록에 남김. 25분 넘으면 +5 XP (한 번에 한 번)
+function focusCommit() {
+  const ms = focusedMs();
+  F.acc = ms; F.seg = 0;
+  const min = Math.min(FOCUS_CAP_MIN, Math.round(ms / 60000));
+  if (min < 1) return null;
+  const date = todayStr(), d = getDay(date);
+  const rec = { id: uid(), at: hmNow(), task: F.task, min, plan: F.work };
+  d.focus = [...(d.focus || []), rec];
+  setDay(date, d);
+  if (min >= FOCUS_XP_MIN) addXP(5);
+  renderFocusEntry();
+  return { date, id: rec.id, min };
+}
+
+// ── 끝나고 평가 (성장했어요 · 괜찮았어요 · 성장 못했어요 + 한 줄) ──
+function showFocusRate() {
+  $('fs-rate').style.display = '';
+  $('fs-rate-min').textContent = F.last ? `${F.last.min}분 집중` : '';
+  $('fs-rate-note').value = '';
+  document.querySelectorAll('#fs-rate .fc-chip').forEach(b => b.classList.remove('on'));
+}
+function focusRecUpdate(patch) {
+  if (!F || !F.last) return;
+  const d = getDay(F.last.date), r = (d.focus || []).find(x => x.id === F.last.id);
+  if (!r) return;
+  Object.assign(r, patch);
+  setDay(F.last.date, d);
+}
+function rateFocus(tier) {
+  focusRecUpdate({ rate: tier });
+  document.querySelectorAll('#fs-rate .fc-chip').forEach(b => b.classList.toggle('on', b.dataset.r === tier));
+}
+function saveFocusNote() {
+  const note = $('fs-rate-note').value.trim().slice(0, 120);
+  focusRecUpdate({ note });
+  $('fs-rate').style.display = 'none';
+  showToast('기록에 남김');
+}
+
+// ── 1초마다: 남은 시간 계산 · 알림 · 화면 ──
+function focusTick() {
+  if (!F) return;
+  const now = Date.now();
+  if (F.phase === 'work') {
+    const ms = focusedMs(now), plan = F.work * 60000;
+    if (!F.notified && ms >= plan) {
+      F.notified = true; saveFocusRun();
+      focusAlert(`${F.work}분 집중 완료`, '계속해도 되고, 끝내면 휴식 시작');
+    }
+    if (F.ping && F.seg) {
+      const n = Math.floor(ms / (F.ping * 60000));
+      if (n > (F.pinged || 0)) {
+        F.pinged = n; saveFocusRun();
+        if (Math.abs(ms - plan) > 2000) focusPing();     // 끝나는 순간엔 끝 소리만
+      }
+    }
+  } else if (F.restEnd && now >= F.restEnd) {
+    F.phase = 'work'; F.restEnd = 0; F.restLeft = 0; F.acc = 0; F.seg = 0;
+    saveFocusRun();
+    focusAlert('휴식 끝', '다시 시작해볼까요');
+  }
+  focusCheerTick(now);
+  focusAmbientSync();
+  paintFocus(now);
+}
+function paintFocus(now = Date.now()) {
+  if (!F) return;
+  const scr = $('focus-screen'), C = 2 * Math.PI * 100;
+  const mmss = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  let label, time, frac, btns;
+  const ms = focusedMs(now), plan = F.work * 60000, over = F.phase === 'work' && ms >= plan;
+  if (F.phase === 'work') {
+    label = over ? '초과 집중' : F.seg ? '집중' : ms ? '멈춤' : '준비';
+    time = over ? '+' + mmss(Math.floor((ms - plan) / 1000)) : mmss(Math.ceil((plan - ms) / 1000));
+    frac = over ? 1 : (plan - ms) / plan;
+    btns = !F.seg && !ms ? `<button class="btn" onclick="toggleFocusTimer()">시작</button>`
+      : `<button class="btn${F.seg ? ' btn-outline' : ''}" onclick="toggleFocusTimer()">${F.seg ? '멈춤' : '계속'}</button>
+         <button class="btn${F.seg ? '' : ' btn-outline'}" onclick="finishFocus()">끝내고 휴식</button>
+         ${F.seg ? '' : `<button class="btn btn-outline" onclick="resetFocusTimer()">버리기</button>`}`;
+  } else {
+    const left = F.restEnd ? Math.max(0, F.restEnd - now) : F.restLeft;
+    label = F.restEnd ? '휴식' : '휴식 멈춤';
+    time = mmss(Math.ceil(left / 1000));
+    frac = left / (F.rest * 60000);
+    btns = `<button class="btn btn-outline" onclick="toggleFocusTimer()">${F.restEnd ? '멈춤' : '계속'}</button>
+            <button class="btn" onclick="skipRest()">바로 집중</button>`;
+  }
+  scr.classList.toggle('rest', F.phase === 'rest');
+  scr.classList.toggle('over', over);
+  $('focus-phase').textContent = label;
+  $('focus-task').textContent = F.task;
+  $('focus-time').textContent = time;
+  $('focus-arc').setAttribute('stroke-dasharray', C.toFixed(1));
+  $('focus-arc').setAttribute('stroke-dashoffset', (C - Math.max(0, Math.min(1, frac)) * C).toFixed(1));
+  const done = focusTodayMin() + (F.phase === 'work' ? Math.floor(ms / 60000) : 0), goal = focusCfg().goal;
+  $('focus-round').innerHTML = goal
+    ? `오늘 ${done}분 / ${goal}분<span class="fs-goal"><i style="width:${Math.min(100, done / goal * 100)}%"></i></span>`
+    : `오늘 ${done}분`;
+  if ($('focus-btns').dataset.k !== btns) { $('focus-btns').innerHTML = btns; $('focus-btns').dataset.k = btns; }
+}
+
+// ── 응원 한마디: 집중하는 동안 몇 분마다 한 줄 ──
+function focusCheerTick(now) {
+  const mode = focusCfg().cheer;
+  if (!focusWorking() || mode === 'off' || !FOCUS_CHEER_GAP[mode]) { _focusCheerAt = 0; focusCheerHide(); return; }
+  const [first, gap] = FOCUS_CHEER_GAP[mode];
+  if (!_focusCheerAt) { _focusCheerAt = now + first; return; }
+  if (now < _focusCheerAt) return;
+  _focusCheerAt = now + gap;
+  const pool = [...FOCUS_CHEERS, ...focusCfg().cheers, ...focusCfg().cheers];   // 내 문장은 두 배로 자주
+  const el = $('focus-cheer');
+  el.textContent = pool[Math.floor(Math.random() * pool.length)];
+  el.classList.add('on');
+  clearTimeout(_focusCheerOff);
+  _focusCheerOff = setTimeout(focusCheerHide, 8000);
+}
+function focusCheerHide() { const el = $('focus-cheer'); if (el) el.classList.remove('on'); }
+
+// ── 소리: 끝 · 휴식 끝 세 음, 중간 핑, 배경 소리 (파일 없이 Web Audio 로 만듦) ──
+let _fAC = null;
+function focusAudio() {
+  try {
+    if (!_fAC) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; _fAC = new A(); }
+    if (_fAC.state === 'suspended') _fAC.resume().catch(() => {});
+    return _fAC;
+  } catch { return null; }
+}
+function focusTones(freqs, step, peak, len, type = 'sine') {
+  const c = focusAudio(); if (!c) return;
+  const now = c.currentTime;
+  freqs.forEach((f, i) => {
+    const o = c.createOscillator(), g = c.createGain(), t = now + i * step;
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(peak, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, t + len);
+    o.connect(g).connect(c.destination);
+    o.start(t); o.stop(t + len + 0.05);
+  });
+}
+function focusChime() { focusTones([880, 1175, 1568], 0.18, 0.25, 0.35); }
+function focusPing() { focusTones([660], 0, 0.12, 0.25); }
+function focusAlert(title, body) {
+  focusChime();
+  try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch {}
   showToast(`${title} — ${body}`);
   try {
-    if (typeof Notification !== 'undefined' && Notification.permission === 'granted')
-      new Notification(title, { body });
-  } catch(e) {}
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    // 안드로이드 크롬은 new Notification 을 막아요. 서비스워커가 있으면 그쪽으로 띄움
+    if (navigator.serviceWorker && navigator.serviceWorker.controller)
+      navigator.serviceWorker.ready.then(r => r.showNotification(title, { body, tag: 'ht-focus' })).catch(() => {});
+    else new Notification(title, { body });
+  } catch {}
 }
-function paintFocus(){
-  const total = _focusResting ? FOCUS_REST : FOCUS_WORK;
-  const m = Math.floor(_focusLeft / 60), s = _focusLeft % 60;
-  $('focus-time').textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
-  $('focus-phase').textContent = _focusResting ? '휴식' : '집중';
-  const C = 2 * Math.PI * 100;
-  $('focus-arc').setAttribute('stroke-dasharray', C.toFixed(1));
-  $('focus-arc').setAttribute('stroke-dashoffset', (C - (_focusLeft / total) * C).toFixed(1));
-  $('focus-round').textContent = _focusRounds ? `${_focusRounds}번째 집중 완료 · +${_focusRounds * 5} XP` : '';
+
+// 배경 소리 — 집중하는 동안만 (멈춤 · 휴식엔 꺼짐)
+const AMB = { type: null, master: null, nodes: [], timer: null };
+function ambNoise(c, brown) {
+  const len = c.sampleRate * 2, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < len; i++) {
+    const w = Math.random() * 2 - 1;
+    if (brown) { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; } else d[i] = w * 0.5;
+  }
+  return buf;
 }
+function ambLoop(c, brown, freq, vol, type = 'lowpass') {
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = ambNoise(c, brown); s.loop = true;
+  f.type = type; f.frequency.value = freq; g.gain.value = vol;
+  s.connect(f).connect(g).connect(AMB.master); s.start();
+  AMB.nodes.push(s, f, g);
+  return g;
+}
+function ambSwell(c, param, freq, min, max) {
+  const l = c.createOscillator(), dp = c.createGain();
+  l.frequency.value = freq; dp.gain.value = (max - min) / 2; param.value = (max + min) / 2;
+  l.connect(dp).connect(param); l.start();
+  AMB.nodes.push(l, dp);
+}
+// 모닥불 탁탁 · 새 지저귐 · 카페 잔 소리를 띄엄띄엄
+function ambEvent(c, type) {
+  const gap = type === 'fire' ? 120 + Math.random() * 700 : type === 'birds' ? 1800 + Math.random() * 6000 : 2500 + Math.random() * 5000;
+  AMB.timer = setTimeout(() => {
+    if (AMB.type !== type || !AMB.master) return;
+    const now = c.currentTime, out = AMB.master;
+    if (type === 'birds') {
+      const n = 1 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < n; i++) {
+        const o = c.createOscillator(), g = c.createGain(), t = now + i * 0.09, f0 = 2600 + Math.random() * 900;
+        o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * 1.5, t + 0.06);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+        o.connect(g).connect(out); o.start(t); o.stop(t + 0.12);
+      }
+    } else if (type === 'cafe') {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'triangle'; o.frequency.value = 1500 + Math.random() * 1400;
+      g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(0.035, now + 0.004); g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      o.connect(g).connect(out); o.start(now); o.stop(now + 0.2);
+    } else {
+      const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+      s.buffer = ambNoise(c, false); f.type = 'bandpass'; f.frequency.value = 1400 + Math.random() * 2400;
+      g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(0.1 + Math.random() * 0.14, now + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.05 + Math.random() * 0.08);
+      s.connect(f).connect(g).connect(out); s.start(now); s.stop(now + 0.2);
+    }
+    ambEvent(c, type);
+  }, gap);
+}
+function ambStart(type, vol) {
+  ambStop();
+  const c = focusAudio(); if (!c) return;
+  AMB.type = type;
+  AMB.master = c.createGain(); AMB.master.gain.value = Math.max(0, Math.min(1, vol)); AMB.master.connect(c.destination);
+  if (type === 'rain') { ambLoop(c, true, 900, 0.55); ambLoop(c, false, 4200, 0.06); }
+  else if (type === 'white') ambLoop(c, false, 2400, 0.16);
+  else if (type === 'waves') { ambSwell(c, ambLoop(c, true, 650, 0.5).gain, 0.1, 0.16, 0.6); ambLoop(c, false, 2800, 0.04); }
+  else if (type === 'stream') { ambSwell(c, ambLoop(c, true, 1500, 0.42, 'bandpass').gain, 0.9, 0.28, 0.5); ambLoop(c, false, 3400, 0.05); }
+  else if (type === 'birds') { ambLoop(c, true, 500, 0.1); ambEvent(c, 'birds'); }
+  else if (type === 'cafe') { ambLoop(c, true, 480, 0.34); ambLoop(c, false, 1800, 0.03); ambEvent(c, 'cafe'); }
+  else { ambLoop(c, true, 420, 0.5); ambEvent(c, 'fire'); }
+}
+function ambStop() {
+  AMB.type = null;
+  clearTimeout(AMB.timer); AMB.timer = null;
+  AMB.nodes.forEach(n => { try { n.stop && n.stop(); } catch {} try { n.disconnect(); } catch {} });
+  AMB.nodes = [];
+  if (AMB.master) { try { AMB.master.disconnect(); } catch {} AMB.master = null; }
+}
+function focusAmbientSync() {
+  const c = focusCfg(), want = focusWorking() && c.sound !== 'off' ? c.sound : null;
+  if (want === AMB.type) return;
+  want ? ambStart(want, c.vol) : ambStop();
+}
+function toggleFocusSound() { $('fs-snd').classList.toggle('open'); }
+function focusPaintSound() {
+  const c = focusCfg();
+  $('fs-snd-chips').innerHTML = FOCUS_SOUNDS.map(([k, n]) =>
+    `<button class="fc-chip${c.sound === k ? ' on' : ''}" onclick="setFocusSound('${k}')">${n}</button>`).join('');
+  $('fs-snd-vol').value = Math.round(c.vol * 100);
+  $('fs-snd-btn').classList.toggle('on', c.sound !== 'off');
+}
+function setFocusSound(k) { focusAudio(); setFocusCfg({ sound: k }); focusPaintSound(); focusAmbientSync(); }
+// 미는 동안엔 소리만 바꾸고, 손을 뗄 때 한 번 저장 (매번 저장하면 동기화가 줄줄이 걸려요)
+function setFocusVol(v, save) {
+  const vol = Math.max(0, Math.min(1, v / 100));
+  if (AMB.master) AMB.master.gain.value = vol;
+  if (save) setFocusCfg({ vol });
+}
+
+// ── 통계 탭: 최근 7일 집중 시간 (목표 넘긴 날은 초록) ──
+function renderFocusWeek() {
+  const el = $('focus-week'); if (!el) return;
+  const all = loadDayData(), goal = focusCfg().goal, today = todayStr(), wd = ['일','월','화','수','목','금','토'];
+  const days = [...Array(7)].map((_, i) => {
+    const date = addDaysStr(today, i - 6), recs = (all[date] && all[date].focus) || [];
+    return { date, min: recs.reduce((s, r) => s + (r.min || 0), 0), recs };
+  });
+  const max = Math.max(goal || 0, ...days.map(d => d.min), 1), total = days.reduce((s, d) => s + d.min, 0);
+  const recs = days.flatMap(d => d.recs), cnt = k => recs.filter(r => r.rate === k).length;
+  const rated = FOCUS_RATES.filter(([k]) => cnt(k)).map(([k, n]) => `${n} ${cnt(k)}`).join(' · ');
+  $('focus-week-sub').textContent = total
+    ? `합계 ${fmtMinutes(total)} · 하루 평균 ${Math.round(total / 7)}분${goal ? ` · 목표 ${goal}분` : ''}${rated ? ' · ' + rated : ''}`
+    : '아직 기록 없음 · 하루 탭의 집중 모드에서 시작';
+  el.innerHTML = days.map(d => `
+    <div class="fwk-col">
+      <span class="fwk-v">${d.min || ''}</span>
+      <span class="fwk-bar${goal && d.min >= goal ? ' met' : ''}" style="height:${Math.round(d.min / max * 80)}px"></span>
+      <span class="fwk-d${d.date === today ? ' today' : ''}">${wd[parseYmd(d.date).getDay()]}</span>
+    </div>`).join('');
+}
+
+// 앱을 다시 열면 하던 집중을 그대로 이어서 보여줌
+function restoreFocusRun() {
+  F = loadFocusRun();
+  if (F) showFocusScreen();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && F) focusTick(); });
 
 // ── 지난 대화 목록 ────────────────────────────────────────
 // 대화는 그날 하루 데이터에 저장돼서, 어제 대화를 보려면 날짜를 옮겨야 했어요.
@@ -8744,6 +9228,7 @@ function initPWA() {
   aiIconApply();                   // AI 아이콘 (레벨에 따라 열린 것)
   dropOldApiKey();                 // 분석 탭 내 키 기능을 뺐으니 남은 키도 지움 (12/2)
   render();
+  restoreFocusRun();      // 집중하다 앱을 닫았으면 그대로 이어서
   armExitGuard();         // 뒤로가기 두 번이어야 나가게 (창 기록보다 먼저 쌓아요)
   if (!openShortcut()) restoreLastTab();      // 잠깐 나갔다 온 거면 보던 탭으로 되돌려놔요
   { const t = document.querySelector('.tab.active'); if (t) playLoader(t.id.slice(4)); }   // 앱 켤 때 로딩 연출
