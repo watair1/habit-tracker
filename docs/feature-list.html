@@ -1,0 +1,203 @@
+<title>해빗 기능 목록</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE work — 계획 1단계, 결정용 목록
+   IDEA 출석부처럼: 기능 하나가 한 줄, 오른쪽에 단계 도장
+   PICTURE 맨 위 단계별 개수 띠(어디에 일이 몰려 있는지)
+   COLOUR 앱과 같은 어두운 바탕 + 라임, 단계마다 차분한 색
+   TYPE 시스템 산세리프
+   LAYOUT 위: 제목 · 요약 띠 · 고르기 칩 / 아래: 묶음별 목록 */
+:root{color-scheme:dark;--bg:#0b0b0b;--card:#141414;--line:#242424;--ink:#efefef;--muted:#8d8d8d;--lime:#b3f000;
+--done:#4b5563;--now:#b3f000;--feat:#38bdf8;--face:#f59e0b;--ship:#a78bfa;--wrap:#f472b6;--hold:#6b7280;--no:#3f3f46}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;overflow-x:clip}
+.wrap{max-width:860px;margin:0 auto;padding-block:22px 60px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;margin:0 0 6px}
+.lead{color:#bdbdbd;margin:0 0 18px;font-size:15px}
+.band{display:flex;height:34px;border-radius:10px;overflow:hidden;margin-bottom:8px}
+.band div{display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#000;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.chip.on{border-color:var(--lime);box-shadow:inset 0 0 0 1px var(--lime)}
+.chip b{color:var(--muted);font-weight:600}
+.tools{display:flex;gap:6px;flex-wrap:wrap;margin:-8px 0 18px}
+.sec{margin-top:26px}
+.sec h2{font-size:18px;margin:0 0 2px;letter-spacing:-.01em}
+.sec p{margin:0 0 10px;color:var(--muted);font-size:13px}
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:11px 14px;border-top:1px solid #1d1d1d;align-items:start}
+.row:first-child{border-top:0}
+.row b{font-size:15px}
+.row .n{color:var(--muted);font-size:12px;margin-left:6px;font-weight:500}
+.row .d{grid-column:1;color:#b9b9b9;font-size:13.5px;line-height:1.45}
+.tags{grid-row:1/span 2;grid-column:2;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.st{font-size:12px;font-weight:800;border-radius:6px;padding:2px 8px;color:#000;white-space:nowrap}
+.lk{font-size:11.5px;font-weight:700;border:1px solid var(--lime);color:var(--lime);border-radius:6px;padding:1px 7px;white-space:nowrap}
+.q{font-size:11.5px;font-weight:700;border:1px dashed #f59e0b;color:#f59e0b;border-radius:6px;padding:1px 7px;white-space:nowrap}
+.empty{padding:14px;color:var(--muted);font-size:13px}
+.note{margin-top:28px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;color:#cfcfcf;font-size:14px}
+.note b{color:var(--ink)}
+.hide{display:none}
+</style>
+
+<div class="wrap">
+  <h1>해빗 기능 목록</h1>
+  <p class="lead">지금까지 "한다"로 정한 것 전부 · 계획 1단계 (12/3). 번호는 11/29 아이디어 80개 번호.</p>
+  <div class="band" id="band"></div>
+  <div class="legend" id="legend"></div>
+  <div class="tools"><button class="chip" id="onlyLink">돈 · 보상에 연결된 것만</button><button class="chip" id="onlyQ">Claude 가 짐작한 것만</button><button class="chip" id="all">모두 보기</button></div>
+  <div id="secs"></div>
+  <div class="note">
+    <p style="margin:0 0 6px"><b>표시 뜻</b> — <span class="lk">연결</span> XP · 코인 · 레벨 같은 보상 고리에 엮이는 것. 나머지는 <b>독립 기능</b>(혼자 돌아가도 됨). <span class="q">확인</span> 단계나 연결 여부를 Claude 가 짐작해서 넣은 것.</p>
+    <p style="margin:0"><b>다음 단계</b> — 2. 중심 고리 한두 문장 정하기 → 3. <span class="lk">연결</span> 붙은 것만 관계 그림 → 4. 부딪히는 곳(꿈 vs 단톡방, 반란 vs 시듦, 배당 vs 연속 보너스, 레벨 해금 vs 코인으로 사기) 정하기</p>
+  </div>
+</div>
+
+<script>
+{
+const ST = {
+  done: ['있음', 'var(--done)'], now: ['지금 · 화면 다듬기', 'var(--now)'], feat: ['기능 단계', 'var(--feat)'],
+  face: ['얼굴 단계', 'var(--face)'], ship: ['배포 단계', 'var(--ship)'], wrap: ['앱으로 감쌀 때', 'var(--wrap)'],
+  hold: ['보류 · 고려', 'var(--hold)'], no: ['안 함', 'var(--no)']
+};
+// [이름, 번호, 한 줄, 단계, 연결?, Claude 짐작?]
+const SECS = [
+ ['이미 앱에 있는 것', '만들어서 main 에 올라간 것', [
+  ['XP 새 규칙 · 끝없는 레벨', '', '습관은 하루 몫을 나눠서, 연속 7/30/100일 보너스, 목표는 달성 때', 'done', 1],
+  ['XP 날아가기 · 레벨 바 · 레벨업 화면', '', '체크한 자리에서 XP 가 날아가고 "지잉" 레벨업, 토스 같은 화면', 'done', 1],
+  ['레벨업 뒤 풀리는 연출', '', '씨앗처럼 떨어지고 내 체크 기록 칸이 새 자리를 지음 · Skip', 'done', 1],
+  ['쉬는 날 패스', '32', '레벨마다 +1, 놓친 날을 내가 골라 쉬는 날로', 'done', 1],
+  ['레벨로 열리는 것', '4', '탭바 6가지 · AI 아이콘 4가지 · 로딩 6가지 · AI 노력 단계', 'done', 1],
+  ['보이는 AI 비서', '22', 'AI 커서가 화면을 돌아다니며 직접 처리, 되돌리기', 'done'],
+  ['동기부여 4가지', '', '습관 쪼개기 · 현실적인 빈도 안내 · 다 하면 주는 보상 · 실천 항목 마감', 'done'],
+  ['분야 관리', '31', '습관 · 주간 계획이 같이 쓰는 분야, 이름 · 색 바꾸기', 'done'],
+  ['성장 예측 계산 vs AI · AI 예측 채점', '28', '계산 숫자 옆에 AI 숫자, 기한 지나면 실제와 맞춰 봄', 'done'],
+  ['체크 시각 저장', '17', '하루 리플레이 · 계획 vs 실제의 재료', 'done'],
+  ['편의 · 손가락 따라 탭 넘기기 · 펜 메모', '', '뒤로가기 · 되돌리기 · 길게 눌러 메뉴 · 앱 아이콘 바로가기 · 일부러 보여주는 로딩', 'done'],
+ ]],
+ ['보상 · 돈 고리', '서로 엮이는 것. 여기만 관계 그림을 그려요', [
+  ['코인', '', '하루 몫 10 · 다 하면 +5 · 연속 +20/+80/+300 · 주간 80% +15 · 힘든 습관 2배 · 하루 40 · 숙성 3일', 'feat', 1],
+  ['코인 쓰는 곳', '', '꾸미기 · 스킵권(쉬는 날 패스, 500) · 내가 만든 보상(값도 내가 정함)', 'feat', 1],
+  ['배당 (옛 이름 거래소)', '69', '주가선 · 캔들 · 내 지수 · 매수=집중 습관 · 상장/졸업 · 뉴스 · 배당 · 친구. 가격은 실제 기록으로만', 'feat', 1],
+  ['반란 (보스전)', '52', '7일 넘게 안 하면 시작 → 3일 안에 2번이면 이김 +50, 풍경 되살아남 · 지면 코인 절반', 'feat', 1],
+  ['코인 절반 잃기', '', '반란 패배 · 내가 건 약속 실패 · 일주일 내내 0 · 주간 30% 미만', 'feat', 1],
+  ['실제로 걸기 (저금)', '', '실패하면 저금 · 이체확인증 공유 → AI 가 읽기 · 3일마다 잔액 사진(주기는 설정) · 철학 문구', 'feat', 1],
+  ['레벨마다 새 기능이 차례로 열림', '', '기본 기능은 안 잠금, 새 화면이 하나씩', 'feat', 1],
+  ['"오늘은 꼭" 카드', '', '놓친 게 눈에 보이게 (XP 는 안 깎음)', 'feat', 1],
+  ['수집', '', '다채롭게, 자주 계속 추가 · 업데이트', 'feat', 1],
+  ['시즌', '', '하고 싶은 사람만, 주제는 자기가', 'feat', 1],
+  ['내가 정하는 도전 (Growth Lab)', '11', '예: 2주간 아침 운동 실험', 'feat', 1, 1],
+  ['마스코트가 풍경에서 놂', '', '레벨업 때 보상 둘 중 하나 고르기, 고른 건 다음 날에도 보임 · 동물 미정', 'face', 1],
+  ['풍경 · 테마 레벨 해금 · 시든 풍경', '', '오래 방치한 습관은 풍경에서 시듦', 'face', 1],
+  ['습관 생태계', '48', '할지 말지도 관계 설계에서 정하기', 'hold', 1],
+  ['습관 유전자', '80', '아무 조합이나 · 내가 직접 섞기도. 생태계와 엮일지 관계 설계에서', 'feat', 1, 1],
+ ]],
+ ['나를 알기 · 입력하기', '"이 앱은 나를 만들어 가고 알아 가는 앱" (11/29)', [
+  ['하루 끝 정리', '40 · 79', '에너지 · 스트레스 · 집중 · 장소 · 함께한 사람 · 카페인/술 · 식사 · 운동 강도 · 한 단어 · 감사 · 기분 이유 · 돈 쓴 정도 / 자동: 날씨 · 집중 시간', 'feat'],
+  ['나만의 생활 규칙', '19', '반복 패턴을 내 규칙으로 채택 (하루 끝 정리 입력이 재료)', 'feat'],
+  ['나의 위키백과', '70', '나에 대해 쌓이는 문서', 'feat'],
+  ['해독 문구', '46', '할수록 풀리는 글: 처음 다짐 + 미래의 나 편지 + 좋은 글귀', 'feat'],
+  ['같이 피는 습관', '29', '"운동한 날은 독서 +30%" 같은 관계', 'feat'],
+  ['습관 도미노', '75', '다음 날 기본, 기록 4주 넘으면 2~3일 뒤까지, 같은 요일은 자세히 보기에서', 'feat'],
+  ['버틴 날', '30', '최소 버전으로 이어간 날을 따로 축하', 'feat'],
+  ['끊긴 날 돌아보기', '27', '그 주 기록을 시간순으로, 원인 단정 안 함', 'feat'],
+  ['인생 챕터 · 생활의 변곡점', '71 · 16', '생활이 크게 바뀐 시점으로 시대 구분 (사용자: 아주 좋음)', 'feat'],
+  ['인생 패치노트', '63', '지난주 대비 달라진 생활을 게임 업데이트처럼', 'feat'],
+  ['계획 vs 실제', '14', '계획한 하루와 실제 하루 비교', 'feat'],
+  ['하루 리플레이', '17', '하루 기록이 쌓이는 과정 다시 보기', 'feat'],
+  ['거꾸로 습관', '38', '"안 해도 괜찮았던 날" 모으기', 'feat'],
+  ['습관 주민등록', '39', '습관마다 생일 · 나이 · 성격', 'feat'],
+  ['사진으로 인증해서 완료', '', '습관마다 고름, 사진은 기기에만', 'feat'],
+ ]],
+ ['기록을 그림 · 소리로', '돌아보는 화면을 독창적으로', [
+  ['하루가 날씨', '34 · 45 · 65', '달력을 대체하지는 않기', 'feat'],
+  ['소리 나는 기록 · 릴렉싱 룸', '36 · 42 · 61', '체크마다 음이 쌓여 곡이 되고, 그 노래를 들으며 쉬는 방', 'feat'],
+  ['별자리', '8 · 50 · 68', '성장의 마디를 내가 이어서 별자리로', 'feat'],
+  ['습관 지문', '26', '체크 패턴으로 습관마다 하나뿐인 무늬', 'feat'],
+  ['하루 색상 DNA', '74', 'DNA 는 표현 방식 하나로', 'feat'],
+  ['기록 박물관', '73', '', 'feat'],
+  ['지나간 기록의 지층', '33 · 56 · 78', '그만둔 습관이 아래로 쌓이고 나중에 꺼내 봄 (화석 · 고고학 · 지층 한 줄기)', 'feat'],
+  ['매일의 신화 · 신화로 변천사', '49 · 59', '"신화" 이름은 미정', 'feat'],
+  ['기억 재조립', '77', 'AI 가 맥락을 바꾸면 절대 안 됨, 기록 그대로', 'feat'],
+ ]],
+ ['과거 · 미래의 나', '', [
+  ['그때의 나 · 타임캡슐', '9 · 10 · 64', '미래에 열리는 메모, 조건 달성하면 열림, 과거의 나와 비교', 'feat'],
+  ['과거의 나 · 미래의 나와 채팅', '62', '', 'feat'],
+  ['미래의 내가 보낸 편지', '37', '지금 추세대로 1년 뒤의 내가 쓰는 편지', 'feat'],
+  ['미래의 내가 댓글 · 내가 미래에 보내기', '43', '', 'feat'],
+  ['평행세계의 나', '41 · 53 · 72', '습관을 모두 지켰을 때 나는 어떻게 되는가', 'feat'],
+  ['미래 기억', '67', '원하는 미래의 하루를 지난 일처럼 기록', 'feat'],
+ ]],
+ ['AI', '', [
+  ['AI 자동 한마디 (습관끼리 대화)', '35 · 44 · 57', '하루 2번까지, 앱 켤 때 30% · 문구가 오버하지 않게', 'feat'],
+  ['AI 내 기능 칸', '23', 'A 블록 조립부터, B 코드 생성은 느림 해결 뒤 · 레벨로 칸이 늘어날지는 미정', 'feat', 1, 1],
+  ['미리보기 세 가지', '15', 'AI 가 만들 때 반투명 미리보기 · 다음 레벨에 열리는 것 · 로딩 기다리는 동안', 'feat'],
+  ['답변의 근거 기록', '25', 'AI 답이 실제로 인용한 기록만 선으로', 'feat'],
+  ['AI 제안 성적표', '18', 'AI 가 제안한 것 · 채택했는지 · 그 뒤 결과', 'feat'],
+  ['나 vs AI 예측 대결', '28', '내 예측까지 넣어 셋 비교 (AI vs 계산은 있음)', 'feat', 0, 1],
+  ['AI 비서가 만질 수 있는 것 늘리기', '22', '최소 버전 체크 · 하이라이트 · 주간 계획 · 보여주기 등', 'feat', 0, 1],
+  ['앱 전용 MCP', '20', 'Claude 앱 같은 데서 말로 체크 · 질문 (로그인 · 보안 필요)', 'hold'],
+ ]],
+ ['화면 · 얼굴', '레퍼런스가 오면', [
+  ['오늘 탭 2단계 · 습관 상세 화면 · 성장 리포트', '', '이번 주 체크 띠 · 연속 · 다음 일정 카드 / 달력 · 추이 / ▲▼ 변화 · 원 + 막대', 'now'],
+  ['레벨 이름 각자 짓기', '', 'Lv.7 부터 쓰는 사람이 이름을 지음', 'now', 0, 1],
+  ['풍경 (Landscape)', '2 · 7', '기록이 쌓여 풍경이 됨, 테마 여러 개', 'face'],
+  ['테마 6개', '', '청자 · 송화 · 노을 · 이끼 · 물총새 · 저녁 보라, 라임은 버림', 'face'],
+  ['앱 상징 · 자라는 장면 · 앱 아이콘 바꾸기', '', '레벨업 화면 맨 위 자리, 잔디는 정체성 아님', 'face'],
+  ['상태가 분위기로 드러남', '55 대신', '빛 · 계절 · 날씨 · 물 · 바람 · 소리 · 색 · 해 높이', 'face'],
+  ['체크하면 습관 정보가 멋지게 펼쳐짐', '', '레퍼런스 있음, 나중에 줌', 'face'],
+  ['기기 맞춤 화면', '', '패드 · 컴퓨터는 옆으로 넓게', 'face'],
+  ['탭바 세련되게', '', '떠 있는 유리 알약이 덜 세련돼 보임', 'face'],
+  ['조립 로딩 다듬기', '24', '역할 이름표 · 공사 표시가 마지막에 걷힘 · 구역 넘어가기', 'face'],
+  ['독창적인 풀리는 연출 · 밈 식', '', '지금은 A+B', 'face'],
+  ['진짜 유리 효과', '', '데모 A · B, 쓸 곳은 얼굴 때', 'face'],
+  ['Neural Weave (AI 상징)', '', '4차 보류, 쓸 곳 미정', 'hold'],
+  ['로딩 Flip Tiles · Comet Outline', '', '따로 고쳐서 넣기', 'hold'],
+  ['탭 구성', '', 'A안 · B안 둘 다 별로, 쓰면서 헤맨 순간 모으기', 'hold'],
+ ]],
+ ['배포 · 앱 밖', '', [
+  ['친구에게 레벨 · 배지 · 풍경 보이기', '', '', 'ship', 1],
+  ['친구와 순간 교차', '76', '같은 행동을 한 순간', 'ship'],
+  ['친구 선물 (코인)', '', '고려', 'ship', 1],
+  ['랜딩 페이지', '', '"사용자가 원하는 방향으로 인생을 이끌도록 돕는 앱"', 'ship', 0, 1],
+  ['AI 비용 · 처음 쓰는 사람 안내 · 불편 알려 주는 통로', '21', '내 키 + 월 한도, 또는 각자 키', 'ship'],
+  ['코드 나누기', '', 'index.html 한 파일을 조금씩', 'ship', 0, 1],
+  ['앱으로 감싸기', '', '진짜 홈 위젯 · 은행 알림으로 저금 확인(안드로이드) · 폰 사용 시간 · 걸음 수', 'wrap'],
+ ]],
+ ['고려 중 · 안 하기로 한 것', '', [
+  ['습관이 꾸는 꿈', '60', '아름답고 몽환적일 때만, 단톡방(44)과 겹치는지 확인', 'hold'],
+  ['냄새 · 행성 지형 · 외계 문자 · 하루 압축 파일', '47 · 51 · 58 · 66', '', 'no'],
+  ['친구 실험실 · 공동 Landscape', '12 · 13', '', 'no'],
+  ['퀘스트 · 콤보 · 랜덤 선물', '', '', 'no'],
+  ['AI 를 레벨 · 코인으로 막기', '', '쉬운 습관을 늘리는 꼼수가 생겨서', 'no'],
+  ['내 API 키로 받는 분석', '', '12/2 앱에서 뺌', 'no'],
+ ]],
+];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const all = SECS.flatMap(s => s[2]);
+const order = Object.keys(ST);
+let filt = null, onlyLink = false, onlyQ = false;
+const cnt = k => all.filter(x => x[3] === k).length;
+document.getElementById('band').innerHTML = order.filter(k => cnt(k)).map(k =>
+  `<div style="flex:${cnt(k)};background:${ST[k][1]};${['done', 'hold', 'no'].includes(k) ? 'color:#fff' : ''}" title="${ST[k][0]}">${cnt(k)}</div>`).join('');
+function paint() {
+  document.getElementById('legend').innerHTML = order.filter(k => cnt(k)).map(k =>
+    `<button class="chip${filt === k ? ' on' : ''}" data-k="${k}"><i style="background:${ST[k][1]}"></i>${ST[k][0]} <b>${cnt(k)}</b></button>`).join('');
+  document.getElementById('onlyLink').classList.toggle('on', onlyLink);
+  document.getElementById('onlyQ').classList.toggle('on', onlyQ);
+  document.getElementById('secs').innerHTML = SECS.map(([h, p, items]) => {
+    const rows = items.filter(x => (!filt || x[3] === filt) && (!onlyLink || x[4]) && (!onlyQ || x[5]));
+    if (!rows.length) return '';
+    return `<section class="sec"><h2>${esc(h)}</h2>${p ? `<p>${esc(p)}</p>` : ''}<div class="list">${rows.map(([n, no, d, st, lk, q]) =>
+      `<div class="row"><div><b>${esc(n)}</b>${no ? `<span class="n">${esc(no)}</span>` : ''}</div>${d ? `<div class="d">${esc(d)}</div>` : ''}
+       <div class="tags"><span class="st" style="background:${ST[st][1]};${['done', 'hold', 'no'].includes(st) ? 'color:#fff' : ''}">${ST[st][0]}</span>${lk ? '<span class="lk">연결</span>' : ''}${q ? '<span class="q">확인</span>' : ''}</div></div>`).join('')}</div></section>`;
+  }).join('') || '<div class="empty">해당하는 기능이 없어요</div>';
+}
+document.getElementById('legend').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; filt = filt === b.dataset.k ? null : b.dataset.k; paint(); };
+document.getElementById('onlyLink').onclick = () => { onlyLink = !onlyLink; paint(); };
+document.getElementById('onlyQ').onclick = () => { onlyQ = !onlyQ; paint(); };
+document.getElementById('all').onclick = () => { filt = null; onlyLink = onlyQ = false; paint(); };
+paint();
+}
+</script>
