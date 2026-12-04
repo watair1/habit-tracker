@@ -4836,6 +4836,7 @@ function habitShareXP(date, want, habits) {
 const STREAK_MS = [[7, 30], [30, 100], [100, 300]];
 function awardStreakMilestones(h) {
   const s = streakCount(h);
+  awardStreakCoin(h, s);             // 코인 먼저 (아래에서 읽은 u 를 저장하면 코인 기록을 덮어써서)
   const u = loadUser();
   u.streakMs = u.streakMs || {};
   const got = u.streakMs[h.id] || 0;
@@ -4865,6 +4866,7 @@ function awardHabitXP(h, date, want) {
   const already = h.paid[date] || 0;
   const pay = Math.max(0, target - already);
   if (pay > 0) { h.paid[date] = already + pay; addXP(pay); }
+  awardHabitCoin(h, date, want);
   awardStreakMilestones(h);
   return pay;
 }
@@ -4887,6 +4889,7 @@ function unstampCheck(h, date) { if (h.at) delete h.at[date]; }
 function awardAllDoneBonus(habits, date) {
   habits = habitsOn(date, habits);
   if (!habits.length || !habits.every(x => !!x.checked[date])) return;
+  awardAllDoneCoin(date);
   const u = loadUser();
   if (!u.dayBonus) u.dayBonus = {};
   if (u.dayBonus[date]) return;
@@ -4894,6 +4897,97 @@ function awardAllDoneBonus(habits, date) {
   saveUser(u);
   addXP(20);
   showToast('오늘 모든 습관 완료 +20 XP');
+}
+
+// ── 코인 (사용자 결정 12/1 · 만듦 12/4) ─────────────────────
+// XP 와 따로 모았다가 쓰는 앱 안 돈 (진짜 돈 아님). 쓰는 곳: 스킵권 · 내가 만든 보상 · 배당(매수).
+// 꼼수 막기: 하루 몫을 습관 수로 나눔(5개 미만이면 5로) · 새 습관은 3일 숙성 · 하루 상한 40 ·
+// 최소 버전은 절반 · 힘든 습관(성공률 50% 미만)은 2배 · 연속 · 주간은 가끔 크게.
+// 장부는 XP 처럼 날짜마다 '이미 준 만큼'(h.coinPaid) — 체크를 풀었다 다시 해도 두 번 안 줘요.
+// 코인은 만든 날(u.coin.since)부터만 셉니다. 옛 기록으로 거슬러 주거나 깎지 않아요.
+const COIN = { day: 10, minDiv: 5, allDone: 5, cap: 40, mature: 3, hardRate: 50, weekGood: 80, weekGoodPay: 15, weekBad: 30,
+  streak: [[7, 20], [30, 80], [100, 300]] };
+const coinR = x => Math.round(x * 10) / 10;
+function coinState(u) {
+  u.coin = u.coin || {};
+  const c = u.coin;
+  if (!c.since) c.since = todayStr();
+  c.bal = c.bal || 0; c.day = c.day || {}; c.allDone = c.allDone || {}; c.streak = c.streak || {}; c.week = c.week || {}; c.log = c.log || [];
+  return c;
+}
+function coinBalance() { return coinState(loadUser()).bal; }
+function coinLog(c, amt, why) { c.log.unshift({ at: todayStr(), amt: coinR(amt), why }); c.log = c.log.slice(0, 40); }
+// 하루 몫에 드는 것(습관 몫 · 다 하면 +5)만 하루 상한 40 안. 연속 · 주간 보너스는 상한 밖
+function coinGiveDaily(c, date, want) {
+  const room = Math.max(0, COIN.cap - (c.day[date] || 0));
+  const g = coinR(Math.min(room, want));
+  if (g > 0) { c.day[date] = coinR((c.day[date] || 0) + g); c.bal = coinR(c.bal + g); }
+  return g;
+}
+function habitShareCoin(h, date, want) {
+  if (dayDiff(h.createdAt || date, date) < COIN.mature) return 0;            // 새 습관 숙성 3일
+  let v = COIN.day / Math.max(COIN.minDiv, habitsOn(date).length);
+  if (want === 'min') v /= 2;
+  if (successRate(h) < COIN.hardRate) v *= 2;                                   // 힘든 습관은 2배
+  return coinR(v);
+}
+function awardHabitCoin(h, date, want) {
+  const u = loadUser(), c = coinState(u);
+  if (date < c.since) return 0;
+  if (!h.coinPaid) h.coinPaid = {};
+  const owe = coinR(habitShareCoin(h, date, want) - (h.coinPaid[date] || 0));
+  if (owe <= 0) return 0;
+  const g = coinGiveDaily(c, date, owe);
+  h.coinPaid[date] = coinR((h.coinPaid[date] || 0) + owe);   // 상한에 막혀도 '준 걸로' — 다시 체크해서 더 받기 막기
+  saveUser(u);
+  return g;
+}
+function awardAllDoneCoin(date) {
+  const u = loadUser(), c = coinState(u);
+  if (date < c.since || c.allDone[date]) return;
+  c.allDone[date] = true;
+  coinGiveDaily(c, date, COIN.allDone);
+  saveUser(u);
+}
+function awardStreakCoin(h, s) {
+  const u = loadUser(), c = coinState(u);
+  const got = c.streak[h.id] || 0;
+  let pay = 0, hit = got;
+  for (const [d, amt] of COIN.streak) if (s >= d && got < d) { pay += amt; hit = d; }
+  if (!pay) return;
+  c.streak[h.id] = hit; c.bal = coinR(c.bal + pay); coinLog(c, pay, `'${h.name}' ${hit}일 연속`);
+  saveUser(u);
+}
+// 끝난 주마다 한 번: 그 주 달성률 80% 이상이면 +15, 30% 미만이면 코인 절반 (쉬는 날 패스 날은 빼고 셈)
+function weekRate(ws, habits) {
+  const we = addDaysStr(ws, 6);
+  let done = 0, all = 0;
+  habits.forEach(h => habitPeriodsDetailed(h).forEach(p => {
+    if (p.rest || p.key < ws || p.key > we) return;
+    all++; if (p.done) done++;
+  }));
+  return all ? Math.round(done / all * 100) : null;
+}
+// 앱 켤 때 불려요. 코인을 한 번도 안 받은 기기(빈 기기)에선 아무것도 안 쓰고, 바뀐 게 있을 때만 저장해요
+// (켤 때 저장하면 빈 기기가 클라우드의 새 기록을 덮을 수 있어서 — recalcXPv2 와 같은 이유)
+function settleCoinWeeks() {
+  const u = loadUser();
+  if (!u.coin || !u.coin.since) return;
+  const c = coinState(u), habits = loadHabits(), cur = weekStartOf(todayStr());
+  let changed = false;
+  let ws = weekStartOf(c.since); if (ws < c.since) ws = addDaysStr(ws, 7);      // 코인 시작 전에 걸친 주는 안 셈
+  const msgs = [];
+  for (; ws < cur; ws = addDaysStr(ws, 7)) {
+    if (c.week[ws]) continue;
+    changed = true;
+    const r = weekRate(ws, habits);
+    if (r === null) { c.week[ws] = 'none'; continue; }
+    if (r >= COIN.weekGood) { c.week[ws] = 'good'; c.bal = coinR(c.bal + COIN.weekGoodPay); coinLog(c, COIN.weekGoodPay, `지난주 ${r}%`); msgs.push(`지난주 ${r}% · 코인 +${COIN.weekGoodPay}`); }
+    else if (r < COIN.weekBad) { c.week[ws] = 'half'; const lost = coinR(c.bal / 2); c.bal = coinR(c.bal - lost); coinLog(c, -lost, `지난주 ${r}% (30% 미만)`); msgs.push(`지난주 ${r}% · 코인 절반 잃음 (-${lost})`); }
+    else c.week[ws] = 'ok';
+  }
+  if (changed) saveUser(u);
+  if (msgs.length) setTimeout(() => showToast(msgs.join(' · ')), 1200);
 }
 
 // 총 완료 횟수는 따로 세지 않고 기록에서 바로 셉니다. 따로 세어두면
@@ -5454,7 +5548,7 @@ function renderGrowth() {
   $('g-xp-next').textContent = info.nextMin ? `다음 레벨까지 ${info.nextMin - u.xp} XP` : '최고 레벨! 🎉';
   // 레벨로 받은 것 중 고르는 칸이 없는 것 (풀리는 연출이 여기로 와요)
   const eff = info.lv >= EFFORT_LV.high ? '깊게' : info.lv >= EFFORT_LV.medium ? '보통' : '빠르게';
-  $('g-owned').innerHTML = `<span data-k="owned-rest">쉬는 날 패스 ${u.restPass || 0}개</span><span data-k="owned-effort">AI 노력 '${eff}'까지</span>`;
+  $('g-owned').innerHTML = `<span data-k="owned-coin">코인 ${(u.coin && u.coin.bal) || 0}</span><span data-k="owned-rest">쉬는 날 패스 ${u.restPass || 0}개</span><span data-k="owned-effort">AI 노력 '${eff}'까지</span>`;
 
   $('ach-grid').innerHTML = ACHS.map(a => {
     const ok = u.achievements.includes(a.id);
@@ -9227,6 +9321,7 @@ function initPWA() {
   navApply(navStyleNow(), true);   // 탭바 모양 (레벨에 따라 열린 것)
   aiIconApply();                   // AI 아이콘 (레벨에 따라 열린 것)
   dropOldApiKey();                 // 분석 탭 내 키 기능을 뺐으니 남은 키도 지움 (12/2)
+  settleCoinWeeks();               // 끝난 주의 코인 보너스 · 절반 잃기 (12/4)
   render();
   restoreFocusRun();      // 집중하다 앱을 닫았으면 그대로 이어서
   armExitGuard();         // 뒤로가기 두 번이어야 나가게 (창 기록보다 먼저 쌓아요)

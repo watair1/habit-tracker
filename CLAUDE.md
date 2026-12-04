@@ -365,6 +365,20 @@ long-press menu. `recalcXPv2` gives existing users `min(5, lv-1)` passes. Test: 
 was tried and removed — tying AI to XP pushes people to farm easy habits (the same reason coins were dropped).
 Old `user.aiUse` fields left in saved data are unused.
 
+**Coins (코인, user 12/1 · built 12/4)** — a separate in-app currency (not real money) kept in `user.coin`
+(`{since, bal, day:{date:earned}, allDone:{date}, streak:{habitId:lvl}, week:{weekStart:'good'|'ok'|'half'|'none'}, log}`,
+synced with `K.u`). Numbers live in `COIN`. Per habit per day `habitShareCoin`: 10 ÷ max(5, habits that day), half for
+최소 버전, ×2 if the habit's success rate is under 50%, nothing until the habit is 3 days old. `awardHabitCoin` keeps a
+per-date ledger on the habit (`h.coinPaid`) like `paid`, so uncheck/recheck pays nothing twice; it's called from
+`awardHabitXP`, so every check path pays coins. All done +5 (`awardAllDoneCoin`). Daily earnings (share + all done) are
+capped at 40 (`coinGiveDaily`); streak +20/+80/+300 at 7/30/100 (`awardStreakCoin`, called **before**
+`awardStreakMilestones` loads the user — loading first and saving after overwrote the coin record) and weekly results are
+outside the cap. `settleCoinWeeks()` (in `init()`) settles each finished week once (Sunday-start weeks, rest days left
+out): ≥80% → +15, <30% → half the balance. Coins start on the first coin earned (`since`); earlier weeks and records are
+never paid or charged, and a device that never earned a coin writes nothing at startup (an empty device must not
+overwrite the cloud). Balance shows in the 성장 tab "가진 것" line (`owned-coin`). Spending (스킵권 · 내가 만든 보상 · 배당)
+comes next. Test: `test/coincheck.mjs`.
+
 Achievements defined in `ACHS` array; each has an `ok(habits, user)` predicate checked after every state change via `checkAchs()`.
 
 ## Analysis Tab (no own API key any more)
